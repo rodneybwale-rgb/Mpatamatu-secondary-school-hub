@@ -220,6 +220,7 @@ export interface ChatMessage {
     senderName: string;
     text: string;
   };
+  reactions?: Record<string, string[]>;
 }
 
 export interface ChatGroup {
@@ -234,6 +235,7 @@ export interface ChatGroup {
   membersCount: number;
   badge?: string;
   isOfficial?: boolean;
+  pinnedNotice?: string;
 }
 
 export interface PushNotification {

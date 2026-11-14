@@ -83,7 +83,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8">
       
       {/* Executive Oversight Header */}
       <div className="p-6 rounded-3xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -96,7 +96,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             Institutional Oversight &amp; Student Registry ({students.length} Students)
           </h2>
           <p className="text-xs sm:text-sm text-emerald-800/80 dark:text-emerald-300/80 mt-1 max-w-2xl">
-            Real-time analytics for Headteacher Mrs. Kajimoto R. C., Deputy Head Mrs. Christine Mwansa, and department chairs to monitor ECZ pass metrics and school operations.
+            Real-time analytics for Headteacher Mrs. Kajimoto R. C., Deputy Head Mrs. Libuku R. C., and department chairs to monitor ECZ pass metrics and school operations.
           </p>
         </div>
 

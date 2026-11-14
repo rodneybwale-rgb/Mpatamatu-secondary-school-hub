@@ -81,7 +81,7 @@ export const ConferencesView: React.FC<ConferencesViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8">
       
       {/* Banner */}
       <div className="p-6 rounded-3xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -98,10 +98,29 @@ export const ConferencesView: React.FC<ConferencesViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
-            Student: {activeStudent.fullName} ({activeStudent.stream})
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {currentUser && (
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700">
+              <img
+                src={currentUser.avatar}
+                alt={currentUser.name}
+                referrerPolicy="no-referrer"
+                className="w-6 h-6 rounded-full object-cover ring-1 ring-emerald-500/40"
+              />
+              <span className="text-xs font-bold text-emerald-950 dark:text-emerald-100">
+                {currentUser.name}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
+            <img
+              src={activeStudent.avatar}
+              alt={activeStudent.fullName}
+              referrerPolicy="no-referrer"
+              className="w-5 h-5 rounded-full object-cover ring-1 ring-emerald-500/40"
+            />
+            <span>Student: {activeStudent.fullName} ({activeStudent.stream})</span>
+          </div>
         </div>
       </div>
 
@@ -195,7 +214,7 @@ export const ConferencesView: React.FC<ConferencesViewProps> = ({
             >
               <option value="all">All Faculty</option>
               <option value="user_teacher_tembo">Mr. Kenneth Tembo (Science HOD)</option>
-              <option value="user_deputy_head">Mrs. Christine Mwansa (Deputy Head)</option>
+              <option value="user_deputy_head">Mrs. Libuku R. C. (Deputy Head)</option>
               <option value="user_teacher_chibwe">Mrs. Gertrude Chibwe (English)</option>
               <option value="user_teacher_simukonda">Mr. Patrick Simukonda (Mathematics)</option>
             </select>
@@ -217,6 +236,7 @@ export const ConferencesView: React.FC<ConferencesViewProps> = ({
                   <img
                     src={slot.avatar}
                     alt={slot.teacherName}
+                    referrerPolicy="no-referrer"
                     className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/30"
                   />
                   <div>

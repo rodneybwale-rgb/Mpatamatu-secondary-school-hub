@@ -146,39 +146,53 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8">
       
       {/* ECZ Official Banner */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-emerald-950 border-2 border-emerald-300 dark:border-emerald-800 shadow-sm relative overflow-hidden">
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#0B1A14] border border-slate-200/90 dark:border-emerald-900/70 shadow-xs relative overflow-hidden">
         {/* National Ribbon Strip */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-600 via-amber-500 to-red-600" />
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-800 via-amber-500 to-emerald-700" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-800 text-amber-300 flex items-center justify-center font-black text-xl shadow-md ring-2 ring-amber-400 flex-shrink-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center font-black text-xl shadow-xs ring-1 ring-amber-400/50 flex-shrink-0">
               ECZ
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-1">
-                <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-1">
+                <Award className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>Republic of Zambia &bull; Examinations Council of Zambia</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-emerald-950 dark:text-emerald-50">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-emerald-50">
                 Official Candidate Results Portal &amp; Statement of Results
               </h2>
-              <p className="text-xs sm:text-sm text-emerald-800/80 dark:text-emerald-300/80 mt-0.5 max-w-2xl">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-emerald-300/80 mt-0.5 max-w-2xl">
                 National Candidate Verification System &bull; Centre 0118: Mpatamatu Secondary School, Luanshya District. Instant access to certified provisional results.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {currentUser && (
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-emerald-900/50 border border-slate-200 dark:border-emerald-700">
+                <img
+                  src={currentUser.avatar}
+                  alt={currentUser.name}
+                  referrerPolicy="no-referrer"
+                  className="w-6 h-6 rounded-full object-cover ring-1 ring-emerald-500/40"
+                />
+                <span className="text-xs font-bold text-slate-900 dark:text-emerald-100 max-w-[120px] truncate">
+                  {currentUser.name}
+                </span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => setShowVerificationModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 font-bold text-xs flex items-center gap-1.5 hover:bg-emerald-100 transition-colors shadow-xs"
+              className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-emerald-900/50 border border-slate-200 dark:border-emerald-700 text-slate-800 dark:text-emerald-100 font-bold text-xs flex items-center gap-1.5 hover:bg-slate-100 transition-colors shadow-xs"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
               <span>Verify Legitimacy</span>
             </button>
 
@@ -186,7 +200,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
               <button
                 type="button"
                 onClick={handlePrintStatement}
-                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all"
+                className="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all"
               >
                 <Printer className="w-4 h-4 text-amber-300" />
                 <span>Print Official Statement</span>
@@ -197,7 +211,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
       </div>
 
       {/* Candidate Query Search Chamber */}
-      <div className="bg-white dark:bg-emerald-950 rounded-3xl border border-emerald-200 dark:border-emerald-800 shadow-sm p-5 sm:p-6 space-y-4">
+      <div className="bg-white dark:bg-[#0B1A14] rounded-2xl border border-slate-200/90 dark:border-emerald-900/70 shadow-xs p-5 sm:p-6 space-y-4">
         
         <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800">
           <div className="flex items-center gap-2">
@@ -472,13 +486,21 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
 
             {/* Candidate Bio Table */}
             <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-emerald-50/70 dark:bg-emerald-900/30 p-4 rounded-2xl border border-emerald-300 dark:border-emerald-800">
-              <div>
-                <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
-                  Candidate Full Name:
-                </span>
-                <span className="font-black text-sm text-emerald-950 dark:text-emerald-100">
-                  {currentStatement.candidateName}
-                </span>
+              <div className="flex items-center gap-3">
+                <img
+                  src={activeStudent.avatar}
+                  alt={currentStatement.candidateName}
+                  referrerPolicy="no-referrer"
+                  className="w-11 h-11 rounded-xl object-cover ring-2 ring-emerald-500/40 flex-shrink-0"
+                />
+                <div>
+                  <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                    Candidate Full Name:
+                  </span>
+                  <span className="font-black text-sm text-emerald-950 dark:text-emerald-100">
+                    {currentStatement.candidateName}
+                  </span>
+                </div>
               </div>
 
               <div>

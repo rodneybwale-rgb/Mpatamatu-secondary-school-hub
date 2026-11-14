@@ -43,7 +43,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
   };
 
   return (
-    <div className="fixed top-16 right-4 sm:right-8 z-50 max-w-sm w-full animate-in slide-in-from-top-4 duration-300">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 z-50 sm:max-w-sm animate-in slide-in-from-bottom-4 duration-300">
       <div className="rounded-2xl p-4 bg-emerald-950 text-white shadow-2xl border-2 border-amber-400/80 backdrop-blur-lg flex items-start gap-3">
         <div className="p-2.5 rounded-xl bg-white/10 flex-shrink-0 mt-0.5">
           {getIcon()}

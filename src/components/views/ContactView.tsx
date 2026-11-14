@@ -46,7 +46,7 @@ export const ContactView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-5xl mx-auto animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8 max-w-5xl mx-auto">
       
       {/* Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-emerald-900 to-teal-950 text-white shadow-xl relative overflow-hidden">

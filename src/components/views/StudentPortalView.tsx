@@ -104,10 +104,10 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       
       {/* Top Banner / Student Selector Header */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm">
+      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0B1A14] border border-slate-200/90 dark:border-emerald-900/70 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           
           {/* Active Student Info */}
@@ -117,10 +117,10 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 src={activeStudent.avatar}
                 alt={activeStudent.fullName}
                 referrerPolicy="no-referrer"
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-4 ring-emerald-500/30 group-hover:ring-amber-400 transition-all"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-emerald-700/30 group-hover:ring-amber-400 transition-all"
               />
               <span className={`absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase text-white ${
-                activeStudent.level === 'senior' ? 'bg-amber-600' : 'bg-emerald-600'
+                activeStudent.level === 'senior' ? 'bg-amber-600' : 'bg-emerald-700'
               }`}>
                 {activeStudent.level}
               </span>
@@ -130,11 +130,11 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl sm:text-2xl font-black text-emerald-950 dark:text-emerald-50">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-emerald-50">
                   {activeStudent.fullName}
                 </h2>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
                   Grade {activeStudent.stream}
                 </span>
                 {onOpenAvatarCustomizer && (

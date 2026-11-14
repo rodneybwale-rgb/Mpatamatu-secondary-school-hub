@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   Header
 } from './components/Header';
@@ -9,6 +10,7 @@ import {
 import { AuthModal } from './components/AuthModal';
 import { NotificationToast } from './components/NotificationToast';
 import { NotificationModal } from './components/NotificationModal';
+import { WelcomeLandingView } from './components/views/WelcomeLandingView';
 import { HomeView } from './components/views/HomeView';
 import { StudentPortalView } from './components/views/StudentPortalView';
 import { GamifiedLearningView } from './components/views/GamifiedLearningView';
@@ -40,6 +42,48 @@ import {
 import { playNotificationSound } from './utils/audio';
 import { calculateXpFromGrade, calculateGamificationLevel } from './utils/gradeCalculations';
 import { getAvatarTierForLevel, getAvatarImageForLevel } from './utils/avatarSystem';
+import {
+  upsertCustomAccount,
+  applySavedUserAvatarsToStudents,
+  syncAvatarToStudents,
+  syncUsersFromStudentAvatar,
+  ensureStudentRecordForUser,
+  doesUserMatchStudent,
+} from './utils/profileAvatarUtils';
+import {
+  getTabTransitionDirection,
+  viewTransitionVariants,
+} from './utils/navigationMotion';
+
+const CUSTOM_USERS_STORAGE_KEY = 'mss_custom_users_v1';
+const CURRENT_USER_STORAGE_KEY = 'mss_current_user_v1';
+
+function readStoredCustomUsers(): User[] {
+  try {
+    const saved = window.localStorage.getItem(CUSTOM_USERS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed as User[];
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return [];
+}
+
+function readStoredCurrentUser(): User | null {
+  try {
+    const saved = window.localStorage.getItem(CURRENT_USER_STORAGE_KEY);
+    if (!saved || saved === 'null') return null;
+    const parsed = JSON.parse(saved);
+    if (parsed && typeof parsed.id === 'string' && typeof parsed.name === 'string') {
+      return parsed as User;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
 
 export default function App() {
   // Theme state
@@ -53,19 +97,53 @@ export default function App() {
   // Offline simulation
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
 
-  // Active navigation tab
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  // Active navigation tab & directional transition state
+  const [tabState, setTabState] = useState<{ activeTab: ActiveTab; direction: 1 | -1 }>({
+    activeTab: 'home',
+    direction: 1,
+  });
+  const activeTab = tabState.activeTab;
+  const tabDirection = tabState.direction;
 
-  // Current logged in user (Default to Natasha Musonda Grade 12 Senior Student)
-  const [currentUser, setCurrentUser] = useState<User | null>(
-    () => DEMO_USERS.find((u) => u.name === 'Natasha Musonda') || DEMO_USERS[0]
+  const handleTabChange = (nextTab: ActiveTab) => {
+    setTabState((prev) => {
+      if (prev.activeTab === nextTab) return prev;
+      return {
+        activeTab: nextTab,
+        direction: getTabTransitionDirection(prev.activeTab, nextTab),
+      };
+    });
+  };
+
+  // Custom created accounts (persisted in localStorage so uploaded PFPs survive reloads)
+  const [customUsers, setCustomUsers] = useState<User[]>(readStoredCustomUsers);
+
+  // Current logged in user (Persisted or defaults to Natasha Musonda Grade 12 Senior Student)
+  const [currentUser, setCurrentUser] = useState<User | null>(readStoredCurrentUser);
+
+  // Scalable list of 520+ students hydrated with saved user PFPs
+  const [students, setStudents] = useState<StudentRecord[]>(() =>
+    applySavedUserAvatarsToStudents(
+      generateAllStudents(),
+      readStoredCurrentUser(),
+      readStoredCustomUsers()
+    )
   );
 
-  // Scalable list of 520+ students
-  const [students, setStudents] = useState<StudentRecord[]>(() => generateAllStudents());
-
   // Active student in portal view
-  const [activeStudentId, setActiveStudentId] = useState<string>('std_senior_1');
+  const [activeStudentId, setActiveStudentId] = useState<string>(() => {
+    const initialUser = readStoredCurrentUser();
+    if (initialUser && initialUser.role === 'student') {
+      const initialRoster = applySavedUserAvatarsToStudents(
+        generateAllStudents(),
+        initialUser,
+        readStoredCustomUsers()
+      );
+      const matched = ensureStudentRecordForUser(initialRoster, initialUser);
+      if (matched.studentId) return matched.studentId;
+    }
+    return 'std_senior_1';
+  });
 
   // Push notifications state
   const [notifications, setNotifications] = useState<PushNotification[]>(INITIAL_PUSH_NOTIFICATIONS);
@@ -73,11 +151,33 @@ export default function App() {
 
   // Modals state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalInitialMode, setAuthModalInitialMode] = useState<'login' | 'register'>('login');
   const [isNotifModalOpen, setIsNotifModalOpen] = useState<boolean>(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState<boolean>(false);
 
   // Unread chat counter for badge
   const [unreadChatCount, setUnreadChatCount] = useState<number>(3);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CUSTOM_USERS_STORAGE_KEY, JSON.stringify(customUsers));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [customUsers]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(currentUser));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [currentUser]);
+
+  const openAuthModal = (mode: 'login' | 'register' = 'login') => {
+    setAuthModalInitialMode(mode);
+    setIsAuthModalOpen(true);
+  };
 
   // Apply dark mode class to root HTML
   useEffect(() => {
@@ -199,8 +299,14 @@ export default function App() {
       const targetTier = (levelUpInfo as { newLvl: number; evolvedTier: ReturnType<typeof getAvatarTierForLevel>; studentName: string }).evolvedTier;
       const targetName = (levelUpInfo as { newLvl: number; evolvedTier: ReturnType<typeof getAvatarTierForLevel>; studentName: string }).studentName;
 
-      if (currentUser && currentUser.id === studentId) {
-        setCurrentUser((curr) => (curr ? { ...curr, avatar: targetTier.imagePath } : null));
+      const targetStudent = students.find((s) => s.id === studentId);
+      if (targetStudent) {
+        setCustomUsers((prev) => syncUsersFromStudentAvatar(prev, targetStudent, targetTier.imagePath));
+        if (currentUser && doesUserMatchStudent(currentUser, targetStudent)) {
+          const evolvedUser = { ...currentUser, avatar: targetTier.imagePath };
+          setCurrentUser(evolvedUser);
+          setCustomUsers((prev) => upsertCustomAccount(prev, evolvedUser));
+        }
       }
       setTimeout(() => {
         triggerNotification({
@@ -294,8 +400,14 @@ export default function App() {
       const targetTier = (levelUpInfo as { newLvl: number; evolvedTier: ReturnType<typeof getAvatarTierForLevel>; studentName: string }).evolvedTier;
       const targetName = (levelUpInfo as { newLvl: number; evolvedTier: ReturnType<typeof getAvatarTierForLevel>; studentName: string }).studentName;
 
-      if (currentUser && currentUser.id === studentId) {
-        setCurrentUser((curr) => (curr ? { ...curr, avatar: targetTier.imagePath } : null));
+      const targetStudent = students.find((s) => s.id === studentId);
+      if (targetStudent) {
+        setCustomUsers((prev) => syncUsersFromStudentAvatar(prev, targetStudent, targetTier.imagePath));
+        if (currentUser && doesUserMatchStudent(currentUser, targetStudent)) {
+          const evolvedUser = { ...currentUser, avatar: targetTier.imagePath };
+          setCurrentUser(evolvedUser);
+          setCustomUsers((prev) => upsertCustomAccount(prev, evolvedUser));
+        }
       }
       setTimeout(() => {
         triggerNotification({
@@ -329,10 +441,11 @@ export default function App() {
       })
     );
 
-    if (currentUser && currentUser.id === activeStudent.id) {
-      setCurrentUser((curr) =>
-        curr ? { ...curr, avatar: updatedAvatar } : null
-      );
+    setCustomUsers((prev) => syncUsersFromStudentAvatar(prev, activeStudent, updatedAvatar));
+    if (currentUser && doesUserMatchStudent(currentUser, activeStudent)) {
+      const updatedUser = { ...currentUser, avatar: updatedAvatar };
+      setCurrentUser(updatedUser);
+      setCustomUsers((prev) => upsertCustomAccount(prev, updatedUser));
     }
 
     triggerNotification({
@@ -413,15 +526,49 @@ export default function App() {
     });
   };
 
+  // Update current user's profile picture (PFP) and sync across roster + saved accounts
+  const handleUpdateCurrentUserAvatar = (newAvatarUrl: string) => {
+    if (!currentUser) return;
+    const updatedUser: User = { ...currentUser, avatar: newAvatarUrl };
+    setCurrentUser(updatedUser);
+    setCustomUsers((prev) => upsertCustomAccount(prev, updatedUser));
+    setStudents((prev) => syncAvatarToStudents(prev, updatedUser));
+    triggerNotification({
+      title: 'Profile Picture Updated',
+      body: `${updatedUser.name}'s profile picture (PFP) is now updated everywhere.`,
+      type: 'event',
+      priority: 'normal',
+    });
+  };
+
+  // Switch active user or sign in a newly created user and keep student roster synced
+  const handleSelectOrSignInUser = (usr: User) => {
+    setCurrentUser(usr);
+    if (usr.role === 'student') {
+      const result = ensureStudentRecordForUser(students, usr);
+      setStudents(result.students);
+      if (result.studentId) {
+        setActiveStudentId(result.studentId);
+      } else if (usr.studentLevel === 'junior') {
+        setActiveStudentId('std_junior_1');
+      } else {
+        setActiveStudentId('std_senior_1');
+      }
+    } else {
+      setStudents((prev) => syncAvatarToStudents(prev, usr));
+    }
+  };
+
   // Render view router based on activeTab
   const renderCurrentView = () => {
     switch (activeTab) {
       case 'home':
         return (
           <HomeView
-            onNavigate={(tab) => setActiveTab(tab)}
+            onNavigate={handleTabChange}
             currentUser={currentUser}
-            onOpenAuth={() => setIsAuthModalOpen(true)}
+            customUsers={customUsers}
+            onOpenAuth={() => openAuthModal('login')}
           />
         );
       case 'portal':
@@ -434,7 +581,7 @@ export default function App() {
             onUpdateGrade={handleUpdateGrade}
             onRecordAttendance={handleRecordAttendance}
             onOpenAvatarCustomizer={() => setIsAvatarModalOpen(true)}
-            onNavigateTab={(tab) => setActiveTab(tab)}
+            onNavigateTab={handleTabChange}
           />
         );
       case 'attendance':
@@ -445,7 +592,7 @@ export default function App() {
             onUpdateStudents={(updated) => setStudents(updated)}
             onSelectStudent={(std) => {
               setActiveStudentId(std.id);
-              setActiveTab('portal');
+              handleTabChange('portal');
             }}
             onTriggerNotification={(notif) => triggerNotification(notif)}
           />
@@ -498,7 +645,7 @@ export default function App() {
           <ClubsView
             currentUser={currentUser}
             activeStudent={activeStudent}
-            onNavigate={(tab) => setActiveTab(tab)}
+            onNavigate={handleTabChange}
             onJoinClub={handleJoinClub}
           />
         );
@@ -524,10 +671,10 @@ export default function App() {
             students={students}
             onSelectStudent={(std) => {
               setActiveStudentId(std.id);
-              setActiveTab('portal');
+              handleTabChange('portal');
             }}
             onBroadcastAnnouncement={handleBroadcastAnnouncement}
-            onNavigateTab={(tab) => setActiveTab(tab)}
+            onNavigateTab={handleTabChange}
           />
         );
       case 'settings':
@@ -552,6 +699,8 @@ export default function App() {
                 priority: 'normal',
               });
             }}
+            onUpdateUserAvatar={handleUpdateCurrentUserAvatar}
+            onOpenCreateAccount={() => openAuthModal('register')}
           />
         );
       case 'contact':
@@ -559,9 +708,10 @@ export default function App() {
       default:
         return (
           <HomeView
-            onNavigate={(tab) => setActiveTab(tab)}
+            onNavigate={handleTabChange}
             currentUser={currentUser}
-            onOpenAuth={() => setIsAuthModalOpen(true)}
+            customUsers={customUsers}
+            onOpenAuth={() => openAuthModal('login')}
           />
         );
     }
@@ -569,213 +719,244 @@ export default function App() {
 
   const unreadNotifsCount = notifications.filter((n) => !n.read).length;
 
+  const renderAnimatedView = () => (
+    <div className="overflow-x-hidden">
+      <AnimatePresence mode="wait" initial={false} custom={tabDirection}>
+        <motion.div
+          key={activeTab}
+          custom={tabDirection}
+          variants={viewTransitionVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          data-active-tab={activeTab}
+        >
+          {renderCurrentView()}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+
   return (
-    <div className={`min-h-screen transition-colors ${isDarkMode ? 'dark bg-emerald-950 text-emerald-50' : 'bg-slate-50 text-emerald-950'}`}>
-      
-      {/* Toast Notification Banner */}
-      <NotificationToast
-        notification={latestToast}
-        onClose={() => setLatestToast(null)}
-        onActionClick={(link) => {
-          if (link) setActiveTab(link as ActiveTab);
-          setLatestToast(null);
-        }}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className={`min-h-screen transition-colors ${isDarkMode ? 'dark bg-[#07110D] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+        
+        {/* Toast Notification Banner */}
+        <NotificationToast
+          notification={latestToast}
+          onClose={() => setLatestToast(null)}
+          onActionClick={(link) => {
+            if (link) handleTabChange(link as ActiveTab);
+            setLatestToast(null);
+          }}
+        />
 
-      {/* Main Container / Mobile Device Simulator Frame */}
-      {deviceView === 'responsive' ? (
-        /* Standard Responsive Desktop & Mobile View */
-        <div className="flex flex-col min-h-screen">
-          <Header
-            currentUser={currentUser}
-            onSelectUser={(usr) => {
-              setCurrentUser(usr);
-              if (usr.role === 'student' && usr.studentLevel === 'junior') {
-                setActiveStudentId('std_junior_1');
-              } else if (usr.role === 'student') {
-                setActiveStudentId('std_senior_1');
-              }
-            }}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            onLogout={() => setCurrentUser(null)}
-            unreadNotifCount={unreadNotifsCount}
-            onOpenNotifications={() => setIsNotifModalOpen(true)}
-            onSimulateNotification={handleSimulateNotification}
-            isDarkMode={isDarkMode}
-            onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-            deviceView={deviceView}
-            onChangeDeviceView={(mode) => setDeviceView(mode)}
-            isOfflineMode={isOfflineMode}
-            onToggleOfflineMode={() => setIsOfflineMode(!isOfflineMode)}
+        {/* Main Container / Welcome Gate / Mobile Device Simulator Frame */}
+        {!currentUser ? (
+          <WelcomeLandingView
+            onCreateAccount={() => openAuthModal('register')}
+            onSignIn={() => openAuthModal('login')}
           />
+        ) : deviceView === 'responsive' ? (
+          /* Standard Responsive Desktop Sidebar Workspace & Mobile Layout */
+          <div className="flex flex-col min-h-screen">
+            <Header
+              currentUser={currentUser}
+              customUsers={customUsers}
+              onSelectUser={handleSelectOrSignInUser}
+              onOpenAuthModal={() => openAuthModal('login')}
+              onOpenCreateAccount={() => openAuthModal('register')}
+              onOpenProfileSettings={() => handleTabChange('settings')}
+              onLogout={() => {
+                setCurrentUser(null);
+                setTabState({ activeTab: 'home', direction: 1 });
+              }}
+              unreadNotifCount={unreadNotifsCount}
+              onOpenNotifications={() => setIsNotifModalOpen(true)}
+              onSimulateNotification={handleSimulateNotification}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+              deviceView={deviceView}
+              onChangeDeviceView={(mode) => setDeviceView(mode)}
+              isOfflineMode={isOfflineMode}
+              onToggleOfflineMode={() => setIsOfflineMode(!isOfflineMode)}
+            />
 
-          <Navigation
-            activeTab={activeTab}
-            onTabChange={(tab) => setActiveTab(tab)}
-            userRole={currentUser?.role}
-            unreadChatCount={unreadChatCount}
-          />
-
-          <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
-            {renderCurrentView()}
-          </main>
-
-          {/* Footer */}
-          <footer className="border-t border-emerald-900/10 dark:border-emerald-800/40 bg-white/50 dark:bg-emerald-950/50 py-6 px-4 text-center text-xs text-emerald-800/80 dark:text-emerald-400">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-emerald-950 dark:text-emerald-100">
-                  Mpatamatu Secondary School
-                </span>
-                <span>&bull; Luanshya, Copperbelt Province, Zambia</span>
-              </div>
-              <div>
-                Inquiries: <a href="mailto:rodneybwale@gmail.com" className="font-bold underline hover:text-emerald-900 dark:hover:text-white">rodneybwale@gmail.com</a> | Tel: <a href="tel:+260973485009" className="font-bold underline hover:text-emerald-900 dark:hover:text-white">+260973485009</a>
-              </div>
-            </div>
-          </footer>
-        </div>
-      ) : (
-        /* Mobile Device Frame Simulator (Apple iOS or Google Android) */
-        <div className="min-h-screen py-8 px-4 flex flex-col items-center justify-center bg-slate-900/90 backdrop-blur-md">
-          
-          {/* Top Device Bar & Switcher */}
-          <div className="mb-4 flex items-center gap-3 bg-white/10 p-2 rounded-2xl text-white text-xs">
-            <span className="font-bold text-amber-300">
-              {deviceView === 'ios' ? '📱 Apple iPhone 15 Pro Frame' : '🤖 Samsung Galaxy S24 Android Frame'}
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setDeviceView('ios')}
-                className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'ios' ? 'bg-amber-400 text-emerald-950' : 'bg-white/20'}`}
-              >
-                iOS
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeviceView('android')}
-                className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'android' ? 'bg-amber-400 text-emerald-950' : 'bg-white/20'}`}
-              >
-                Android
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeviceView('responsive')}
-                className="px-2 py-1 rounded-lg font-bold bg-white/20 hover:bg-white/30"
-              >
-                Exit to Web
-              </button>
-            </div>
-          </div>
-
-          {/* Physical Device Shell */}
-          <div className={`relative w-full max-w-[420px] h-[860px] rounded-[50px] shadow-2xl border-[12px] overflow-hidden flex flex-col bg-white dark:bg-emerald-950 ${
-            deviceView === 'ios'
-              ? 'border-slate-800 ring-4 ring-slate-700/50'
-              : 'border-neutral-900 ring-4 ring-neutral-800'
-          }`}>
-            
-            {/* Status Bar & Camera Island / Punch Hole */}
-            <div className="h-8 bg-emerald-950 text-white flex items-center justify-between px-6 z-50 text-[11px] font-bold select-none">
-              <span>09:41</span>
-              {deviceView === 'ios' ? (
-                <div className="w-24 h-4 rounded-full bg-black mx-auto ring-1 ring-white/10 flex items-center justify-center">
-                  <div className="w-2.5 h-2.5 rounded-full bg-blue-950/80 mr-1" />
-                </div>
-              ) : (
-                <div className="w-3.5 h-3.5 rounded-full bg-black mx-auto ring-1 ring-white/20" />
-              )}
-              <div className="flex items-center gap-1.5 text-[10px]">
-                <span>5G</span>
-                <span>100%</span>
-              </div>
-            </div>
-
-            {/* Scrollable App View Inside Phone */}
-            <div className="flex-1 overflow-y-auto flex flex-col">
-              <Header
-                currentUser={currentUser}
-                onSelectUser={(usr) => {
-                  setCurrentUser(usr);
-                  if (usr.role === 'student' && usr.studentLevel === 'junior') {
-                    setActiveStudentId('std_junior_1');
-                  } else if (usr.role === 'student') {
-                    setActiveStudentId('std_senior_1');
-                  }
-                }}
-                onOpenAuthModal={() => setIsAuthModalOpen(true)}
-                onLogout={() => setCurrentUser(null)}
-                unreadNotifCount={unreadNotifsCount}
-                onOpenNotifications={() => setIsNotifModalOpen(true)}
-                onSimulateNotification={handleSimulateNotification}
-                isDarkMode={isDarkMode}
-                onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-                deviceView={deviceView}
-                onChangeDeviceView={(mode) => setDeviceView(mode)}
-                isOfflineMode={isOfflineMode}
-                onToggleOfflineMode={() => setIsOfflineMode(!isOfflineMode)}
-              />
-
+            <div className="flex-1 max-w-[1400px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col lg:flex-row gap-5 lg:gap-7 items-start">
               <Navigation
                 activeTab={activeTab}
-                onTabChange={(tab) => setActiveTab(tab)}
+                onTabChange={handleTabChange}
                 userRole={currentUser?.role}
                 unreadChatCount={unreadChatCount}
+                layoutGroupId="responsive"
               />
 
-              <div className="flex-1 p-3">
-                {renderCurrentView()}
+              <main className="flex-1 min-w-0 w-full">
+                {renderAnimatedView()}
+              </main>
+            </div>
+
+            {/* Footer */}
+            <footer className="border-t border-slate-200 dark:border-emerald-900/60 bg-white dark:bg-[#07130E] py-5 px-4 text-center text-xs text-slate-600 dark:text-emerald-300/80">
+              <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    Mpatamatu Secondary School
+                  </span>
+                  <span>· Luanshya, Copperbelt Province, Zambia</span>
+                </div>
+                <div>
+                  ICT Helpdesk: <a href="mailto:rodneybwale@gmail.com" className="font-semibold text-emerald-800 dark:text-amber-300 hover:underline">rodneybwale@gmail.com</a> · <a href="tel:+260973485009" className="font-semibold text-emerald-800 dark:text-amber-300 hover:underline">+260973485009</a>
+                </div>
+              </div>
+            </footer>
+          </div>
+        ) : (
+          /* Mobile Device Frame Simulator (Apple iOS or Google Android) */
+          <div className="min-h-screen py-8 px-4 flex flex-col items-center justify-center bg-slate-900/90 backdrop-blur-md">
+            
+            {/* Top Device Bar & Switcher */}
+            <div className="mb-4 flex items-center gap-3 bg-white/10 p-2 rounded-2xl text-white text-xs">
+              <span className="font-bold text-amber-300">
+                {deviceView === 'ios' ? '📱 Apple iPhone 15 Pro Frame' : '🤖 Samsung Galaxy S24 Android Frame'}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setDeviceView('ios')}
+                  className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'ios' ? 'bg-amber-400 text-emerald-950' : 'bg-white/20'}`}
+                >
+                  iOS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeviceView('android')}
+                  className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'android' ? 'bg-amber-400 text-emerald-950' : 'bg-white/20'}`}
+                >
+                  Android
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeviceView('responsive')}
+                  className="px-2 py-1 rounded-lg font-bold bg-white/20 hover:bg-white/30"
+                >
+                  Exit to Web
+                </button>
               </div>
             </div>
 
-            {/* Bottom Home Indicator Bar */}
-            <div className="h-5 bg-white dark:bg-emerald-950 flex items-center justify-center z-50">
-              <div className={`h-1 rounded-full ${deviceView === 'ios' ? 'w-32 bg-slate-400 dark:bg-slate-600' : 'w-20 bg-neutral-400'}`} />
+            {/* Physical Device Shell */}
+            <div className={`relative w-full max-w-[420px] h-[860px] rounded-[50px] shadow-2xl border-[12px] overflow-hidden flex flex-col bg-white dark:bg-emerald-950 ${
+              deviceView === 'ios'
+                ? 'border-slate-800 ring-4 ring-slate-700/50'
+                : 'border-neutral-900 ring-4 ring-neutral-800'
+            }`}>
+              
+              {/* Status Bar & Camera Island / Punch Hole */}
+              <div className="h-8 bg-emerald-950 text-white flex items-center justify-between px-6 z-50 text-[11px] font-bold select-none">
+                <span>09:41</span>
+                {deviceView === 'ios' ? (
+                  <div className="w-24 h-4 rounded-full bg-black mx-auto ring-1 ring-white/10 flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-950/80 mr-1" />
+                  </div>
+                ) : (
+                  <div className="w-3.5 h-3.5 rounded-full bg-black mx-auto ring-1 ring-white/20" />
+                )}
+                <div className="flex items-center gap-1.5 text-[10px]">
+                  <span>5G</span>
+                  <span>100%</span>
+                </div>
+              </div>
+
+              {/* Scrollable App View Inside Phone */}
+              <div className="flex-1 overflow-y-auto flex flex-col">
+                <Header
+                  currentUser={currentUser}
+                  customUsers={customUsers}
+                  onSelectUser={handleSelectOrSignInUser}
+                  onOpenAuthModal={() => openAuthModal('login')}
+                  onOpenCreateAccount={() => openAuthModal('register')}
+                  onOpenProfileSettings={() => handleTabChange('settings')}
+                  onLogout={() => {
+                    setCurrentUser(null);
+                    setTabState({ activeTab: 'home', direction: 1 });
+                  }}
+                  unreadNotifCount={unreadNotifsCount}
+                  onOpenNotifications={() => setIsNotifModalOpen(true)}
+                  onSimulateNotification={handleSimulateNotification}
+                  isDarkMode={isDarkMode}
+                  onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+                  deviceView={deviceView}
+                  onChangeDeviceView={(mode) => setDeviceView(mode)}
+                  isOfflineMode={isOfflineMode}
+                  onToggleOfflineMode={() => setIsOfflineMode(!isOfflineMode)}
+                />
+
+                <Navigation
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  userRole={currentUser?.role}
+                  unreadChatCount={unreadChatCount}
+                  layoutGroupId={`device-${deviceView}`}
+                  compactMode
+                />
+
+                <div className="flex-1 p-3">
+                  {renderAnimatedView()}
+                </div>
+              </div>
+
+              {/* Bottom Home Indicator Bar */}
+              <div className="h-5 bg-white dark:bg-emerald-950 flex items-center justify-center z-50">
+                <div className={`h-1 rounded-full ${deviceView === 'ios' ? 'w-32 bg-slate-400 dark:bg-slate-600' : 'w-20 bg-neutral-400'}`} />
+              </div>
+
             </div>
-
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Auth Modal (Login / Register / MFA) */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        onLoginSuccess={(user) => {
-          setCurrentUser(user);
-          triggerNotification({
-            title: `Welcome, ${user.name}!`,
-            body: `Successfully signed in as ${user.role.toUpperCase()} with Multi-Factor Verification.`,
-            type: 'event',
-            priority: 'normal',
-          });
-        }}
-      />
+        {/* Auth Modal (Login / Register / MFA) */}
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          initialMode={authModalInitialMode}
+          onLoginSuccess={(user) => {
+            setCustomUsers((prev) => upsertCustomAccount(prev, user));
+            handleSelectOrSignInUser(user);
+            setTabState({ activeTab: 'home', direction: 1 });
+            triggerNotification({
+              title: `Welcome, ${user.name}!`,
+              body: `Successfully signed in as ${user.role.toUpperCase()} with your profile picture & MFA.`,
+              type: 'event',
+              priority: 'normal',
+            });
+          }}
+        />
 
-      {/* Push Notification Center Modal */}
-      <NotificationModal
-        isOpen={isNotifModalOpen}
-        onClose={() => setIsNotifModalOpen(false)}
-        notifications={notifications}
-        onMarkAllAsRead={() => {
-          setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-        }}
-        onClearAll={() => setNotifications([])}
-        onItemClick={(link) => {
-          if (link) setActiveTab(link as ActiveTab);
-        }}
-        onSimulate={handleSimulateNotification}
-      />
+        {/* Push Notification Center Modal */}
+        <NotificationModal
+          isOpen={isNotifModalOpen}
+          onClose={() => setIsNotifModalOpen(false)}
+          notifications={notifications}
+          onMarkAllAsRead={() => {
+            setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+          }}
+          onClearAll={() => setNotifications([])}
+          onItemClick={(link) => {
+            if (link) handleTabChange(link as ActiveTab);
+          }}
+          onSimulate={handleSimulateNotification}
+        />
 
-      {/* AI Avatar Customization & Evolution Modal */}
-      <AvatarCustomizerModal
-        isOpen={isAvatarModalOpen}
-        onClose={() => setIsAvatarModalOpen(false)}
-        student={activeStudent}
-        onSaveAvatar={handleSaveCustomAvatar}
-      />
+        {/* AI Avatar Customization & Evolution Modal */}
+        <AvatarCustomizerModal
+          isOpen={isAvatarModalOpen}
+          onClose={() => setIsAvatarModalOpen(false)}
+          student={activeStudent}
+          onSaveAvatar={handleSaveCustomAvatar}
+        />
 
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

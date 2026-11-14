@@ -19,6 +19,7 @@ import { StudentRecord, AssignmentTask, Badge } from '../../types';
 import { calculateGamificationLevel, buildSubjectLeaderboard } from '../../utils/gradeCalculations';
 import { INITIAL_ASSIGNMENTS } from '../../data/seedData';
 import { AVATAR_TIERS, isTierUnlocked, getAvatarTierForLevel } from '../../utils/avatarSystem';
+import { buildInitialsAvatarDataUrl } from '../../utils/profileAvatarUtils';
 
 interface GamifiedLearningViewProps {
   students: StudentRecord[];
@@ -57,7 +58,7 @@ export const GamifiedLearningView: React.FC<GamifiedLearningViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8">
       
       {/* Gamification Level Banner with AI Student Avatar Evolution */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-500 via-amber-600 to-emerald-800 text-white shadow-xl relative overflow-hidden">
@@ -407,8 +408,9 @@ export const GamifiedLearningView: React.FC<GamifiedLearningViewProps> = ({
                     </div>
 
                     <img
-                      src={entry.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+                      src={entry.avatar || buildInitialsAvatarDataUrl(entry.studentName, 'student')}
                       alt={entry.studentName}
+                      referrerPolicy="no-referrer"
                       className="w-8 h-8 rounded-full object-cover ring-1 ring-emerald-300 dark:ring-emerald-700 flex-shrink-0"
                     />
 

@@ -1,20 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Settings,
   Bell,
   Moon,
   Sun,
-  ShieldCheck,
   Smartphone,
   HardDrive,
   CheckCircle2,
-  Volume2,
   Trash2,
-  Lock,
-  Wifi,
-  WifiOff
+  Camera,
+  Upload,
+  RotateCcw,
+  UserPlus,
+  AlertCircle
 } from 'lucide-react';
 import { User } from '../../types';
+import {
+  validatePfpFile,
+  readImageFileAsDataUrl,
+  buildInitialsAvatarDataUrl,
+} from '../../utils/profileAvatarUtils';
 
 interface SettingsViewProps {
   currentUser: User | null;
@@ -24,6 +29,8 @@ interface SettingsViewProps {
   onChangeDeviceView: (mode: 'responsive' | 'ios' | 'android') => void;
   isOfflineMode: boolean;
   onToggleOfflineMode: () => void;
+  onUpdateUserAvatar?: (newAvatarUrl: string) => void;
+  onOpenCreateAccount?: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -34,6 +41,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onChangeDeviceView,
   isOfflineMode,
   onToggleOfflineMode,
+  onUpdateUserAvatar,
+  onOpenCreateAccount,
 }) => {
   // Push Notification Customization Toggles
   const [notifyGrades, setNotifyGrades] = useState(true);
@@ -41,8 +50,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [notifyEvents, setNotifyEvents] = useState(true);
   const [notifyChat, setNotifyChat] = useState(true);
   const [notifySound, setNotifySound] = useState(true);
-  const [notifyVibration, setNotifyVibration] = useState(true);
-  const [quietHours, setQuietHours] = useState(false);
+
+  // Profile picture upload state
+  const [pfpError, setPfpError] = useState('');
+  const [pfpUpdatedNotice, setPfpUpdatedNotice] = useState(false);
+  const [isReadingPfp, setIsReadingPfp] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Cache cleared indicator
   const [cacheCleared, setCacheCleared] = useState(false);
@@ -52,24 +65,172 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setTimeout(() => setCacheCleared(false), 3000);
   };
 
+  const handleProfilePfpUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onUpdateUserAvatar) return;
+
+    const validation = validatePfpFile({ type: file.type, size: file.size });
+    if (!validation.valid) {
+      setPfpError(validation.error || 'Invalid profile picture file.');
+      e.target.value = '';
+      return;
+    }
+
+    setPfpError('');
+    setIsReadingPfp(true);
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file);
+      onUpdateUserAvatar(dataUrl);
+      setPfpUpdatedNotice(true);
+      setTimeout(() => setPfpUpdatedNotice(false), 3500);
+    } catch {
+      setPfpError('Could not load the selected image. Please try another file.');
+    } finally {
+      setIsReadingPfp(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleResetToInitials = () => {
+    if (!currentUser || !onUpdateUserAvatar) return;
+    setPfpError('');
+    const initialsAvatar = buildInitialsAvatarDataUrl(currentUser.name, currentUser.role);
+    onUpdateUserAvatar(initialsAvatar);
+    setPfpUpdatedNotice(true);
+    setTimeout(() => setPfpUpdatedNotice(false), 3500);
+  };
+
+  const isUsingInitialsSvg = Boolean(
+    currentUser?.avatar && currentUser.avatar.startsWith('data:image/svg+xml')
+  );
+
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-4xl mx-auto animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8 max-w-4xl mx-auto">
       
       {/* Banner */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
-            <Settings className="w-6 h-6" />
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#0B1A14] border border-slate-200/90 dark:border-emerald-900/70 shadow-xs flex items-center justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="p-3 rounded-xl bg-emerald-900 text-amber-300">
+            <Settings className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-emerald-950 dark:text-emerald-50">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
               System Settings &amp; Preferences
             </h2>
-            <p className="text-xs sm:text-sm text-emerald-800/80 dark:text-emerald-300/80">
-              Fine-tune push notifications, dark mode, offline cache, and mobile view
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              Manage your profile picture, push notifications, dark mode, offline cache, and mobile preview
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Account Profile & Profile Picture (PFP) Section */}
+      <div className="bg-white dark:bg-emerald-950 rounded-2xl border border-emerald-200 dark:border-emerald-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800">
+          <div className="flex items-center gap-2">
+            <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50">
+              My Account Profile &amp; Profile Picture (PFP)
+            </h3>
+          </div>
+          {pfpUpdatedNotice && (
+            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Profile picture updated</span>
+            </span>
+          )}
+        </div>
+
+        {currentUser ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img
+                src={currentUser.avatar}
+                alt={`${currentUser.name} profile picture`}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-2 ring-emerald-500/60 bg-emerald-50 dark:bg-emerald-900 flex-shrink-0"
+              />
+              <div>
+                <h4 className="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-50">
+                  {currentUser.name}
+                </h4>
+                <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                  {currentUser.email}
+                </p>
+                <span className="mt-1 inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">
+                  {currentUser.designation ||
+                    (currentUser.studentLevel
+                      ? `${currentUser.studentLevel} • ${currentUser.section || `Grade ${currentUser.grade}`}`
+                      : currentUser.role)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleProfilePfpUpload}
+                aria-label="Upload account profile picture"
+                className="sr-only"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isReadingPfp}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+              >
+                <Upload className="w-4 h-4" />
+                <span>
+                  {isReadingPfp
+                    ? 'Uploading...'
+                    : isUsingInitialsSvg
+                    ? 'Add Profile Picture'
+                    : 'Change Profile Picture'}
+                </span>
+              </button>
+
+              {!isUsingInitialsSvg && (
+                <button
+                  type="button"
+                  onClick={handleResetToInitials}
+                  className="px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/40 text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset to Initials</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+            <div>
+              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+                Not Signed In
+              </h4>
+              <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                Create an account and add your profile picture so it displays across the portal.
+              </p>
+            </div>
+            {onOpenCreateAccount && (
+              <button
+                type="button"
+                onClick={onOpenCreateAccount}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Create Account &amp; Add PFP</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {pfpError && (
+          <div className="flex items-center gap-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 text-xs text-red-700 dark:text-red-300">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>{pfpError}</span>
+          </div>
+        )}
       </div>
 
       {/* Push Notification Customization Section */}
@@ -142,10 +303,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="py-3 flex items-center justify-between">
             <div>
               <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
-                Mpatamatu WhatsApp Group Chat Messages
+                Mpatamatu Campus Chat Messages
               </h4>
               <p className="text-xs text-emerald-800/70 dark:text-emerald-300/70">
-                Push alerts when new assignments or announcements are shared in Club or PTA GCs.
+                Push alerts when new assignments or announcements are shared in Club or PTA channels.
               </p>
             </div>
             <input

@@ -55,27 +55,27 @@ export const ClubsView: React.FC<ClubsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 sm:space-y-8">
       
       {/* Banner */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#0B1A14] border border-slate-200/90 dark:border-emerald-900/70 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold mb-2">
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
             <span>Extracurricular Societies &amp; Co-Curricular Directory</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-emerald-950 dark:text-emerald-50">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-emerald-50">
             Clubs Directory &amp; Sign-Up Portal
           </h2>
-          <p className="text-xs sm:text-sm text-emerald-800/80 dark:text-emerald-300/80 mt-1 max-w-2xl">
-            Enrich your school life with science innovations, national debate championships, coding, and sports leagues. Joining a club automatically enrolls you into its WhatsApp Group Chat!
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-emerald-300/80 mt-1 max-w-2xl">
+            Enrich your school life with science innovations, national debate championships, coding, and sports leagues. Joining a club automatically connects you to its Mpatamatu Chat channel!
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => onNavigate('chat')}
-          className="px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-700 hover:bg-emerald-800 text-white shadow-md flex items-center gap-1.5 self-start md:self-auto"
+          className="px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-900 hover:bg-emerald-950 text-white shadow-xs flex items-center gap-1.5 self-start md:self-auto"
         >
           <MessageSquare className="w-4 h-4 text-amber-300" />
           <span>Go to Clubs Group Chats</span>
@@ -93,10 +93,11 @@ export const ClubsView: React.FC<ClubsViewProps> = ({
             >
               <div>
                 {/* Image Cover */}
-                <div className="relative h-44 overflow-hidden">
+                <div className="relative h-44 overflow-hidden bg-emerald-900">
                   <img
                     src={club.coverImage}
                     alt={club.name}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/80 via-transparent to-transparent" />
@@ -130,6 +131,7 @@ export const ClubsView: React.FC<ClubsViewProps> = ({
                         <img
                           src="/assets/aistudio/Facebook_creation_AE93975F-52CB-4968-9BE3-83580C365A42_c565d725.jpeg"
                           alt="Mr. Rodney Bwale"
+                          referrerPolicy="no-referrer"
                           className="w-4 h-4 rounded-full object-cover ring-1 ring-amber-400"
                         />
                       ) : (
