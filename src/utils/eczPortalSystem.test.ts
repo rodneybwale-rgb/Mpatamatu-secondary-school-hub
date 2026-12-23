@@ -200,7 +200,7 @@ test('buildStatementOfResults produces comprehensive ECZ statement data for seni
   const statement = buildStatementOfResults(mockStudents[0]);
   assert.equal(statement.candidateName, 'NATASHA MUSONDA');
   assert.equal(statement.examNumber, '2026/12/0118');
-  assert.equal(statement.centreCode, '0118');
+  assert.equal(statement.centreCode, '050525019');
   assert.equal(statement.centreName.includes('MPATAMATU SECONDARY SCHOOL'), true);
   assert.equal(statement.subjects.length, 6);
   assert.equal(statement.aggregateSummary.pointsOrAverage, 6); // 6 distinctions = 6 points
@@ -215,11 +215,11 @@ test('buildStatementOfResults produces accurate JSSLE statement for junior stude
   assert.ok(statement.aggregateSummary.qualification.includes('JSSLE'));
 });
 
-test('validateCenterNumber validates official Mpatamatu center number 0118', () => {
-  const result1 = validateCenterNumber('2026/12/0118', '0118');
+test('validateCenterNumber validates official Mpatamatu center number 050525019', () => {
+  const result1 = validateCenterNumber('2026/12/0118', '050525019');
   assert.equal(result1.valid, true);
 
-  const result2 = validateCenterNumber('2026/09/0421', '0118');
+  const result2 = validateCenterNumber('2026/09/0421', '050525019');
   assert.equal(result2.valid, true);
 
   const resultInvalid = validateCenterNumber('2026/12/0118', '9999');
@@ -229,7 +229,7 @@ test('validateCenterNumber validates official Mpatamatu center number 0118', () 
 
 test('queryEczCandidate enforces both examination number and center number validation', () => {
   // Correct exam number and correct center number
-  const validRes = queryEczCandidate('2026/12/0118', 'senior', mockStudents, '0118');
+  const validRes = queryEczCandidate('2026/12/0118', 'senior', mockStudents, '050525019');
   assert.equal(validRes.found, true);
   assert.equal(validRes.student?.fullName, 'Natasha Musonda');
 

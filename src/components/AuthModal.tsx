@@ -11,7 +11,12 @@ import {
   AlertCircle,
   Camera,
   Trash2,
-  Upload
+  Upload,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  Circle,
+  Info
 } from 'lucide-react';
 import { User, UserRole, StudentLevel } from '../types';
 import {
@@ -19,6 +24,15 @@ import {
   readImageFileAsDataUrl,
   resolveUserAvatar,
 } from '../utils/profileAvatarUtils';
+import {
+  PHONE_FORMAT_INSTRUCTION,
+  PASSWORD_FORMAT_INSTRUCTION,
+  EMAIL_OR_ID_FORMAT_INSTRUCTION,
+  FULL_NAME_FORMAT_INSTRUCTION,
+  PFP_FORMAT_INSTRUCTION,
+  validateZambianPhone,
+  evaluatePassword,
+} from '../utils/formValidation';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -40,25 +54,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [section, setSection] = useState<string>('12 Science A');
   const [fullName, setFullName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
-  const [phone, setPhone] = useState<string>('+26097');
+  const [phone, setPhone] = useState<string>('');
   const [password, setPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [phoneError, setPhoneError] = useState<string>('');
+  const [passwordError, setPasswordError] = useState<string>('');
+  const [fullNameError, setFullNameError] = useState<string>('');
   const [pfpDataUrl, setPfpDataUrl] = useState<string | null>(null);
   const [pfpError, setPfpError] = useState<string>('');
   const [isReadingPfp, setIsReadingPfp] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // MFA Flow
-  const [step, setStep] = useState<'form' | 'mfa'>('form');
-  const [mfaCode, setMfaCode] = useState<string>('');
-  const [generatedOtp, setGeneratedOtp] = useState<string>('482910');
-  const [mfaError, setMfaError] = useState<string>('');
-
   useEffect(() => {
     if (isOpen) {
       setAuthMode(initialMode);
-      setStep('form');
-      setMfaError('');
       setPfpError('');
+      setPhoneError('');
+      setPasswordError('');
+      setFullNameError('');
+      setShowPassword(false);
     }
   }, [isOpen, initialMode]);
 
@@ -66,11 +80,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const fallbackNameForRole =
     role === 'student'
-      ? 'Kondwani Banda'
+      ? 'Student'
       : role === 'teacher'
-      ? 'Mr. C. Lungu'
+      ? 'Teacher'
       : role === 'parent'
-      ? 'Mrs. M. Zulu'
+      ? 'Parent / Guardian'
       : 'Administrator';
 
   const previewAvatarUrl = resolveUserAvatar(
@@ -103,176 +117,118 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const handleInitiateAuth = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Generate 6 digit simulated OTP
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(code);
-    setMfaCode('');
-    setMfaError('');
-    setStep('mfa');
-  };
+  const passwordEval = evaluatePassword(password);
+  const phoneCheckLive = phone.trim() ? validateZambianPhone(phone, false) : null;
 
-  const handleVerifyMfa = (e: React.FormEvent) => {
+  const handleSubmitAuth = (e: React.FormEvent) => {
     e.preventDefault();
-    if (mfaCode.trim() !== generatedOtp) {
-      setMfaError('Invalid verification code. Please check your SMS or click Auto-fill.');
-      return;
+    let hasError = false;
+
+    const trimmedName = fullName.trim();
+    if (authMode === 'register' && trimmedName.length < 2) {
+      setFullNameError('Please enter your full name (at least 2 characters).');
+      hasError = true;
+    } else {
+      setFullNameError('');
     }
 
-    const resolvedName = fullName.trim() || fallbackNameForRole;
+    const phoneValidation = validateZambianPhone(phone, authMode === 'register');
+    if (!phoneValidation.valid) {
+      setPhoneError(phoneValidation.error || PHONE_FORMAT_INSTRUCTION);
+      hasError = true;
+    } else {
+      setPhoneError('');
+    }
+
+    if (authMode === 'register') {
+      if (!passwordEval.valid) {
+        setPasswordError(passwordEval.error || PASSWORD_FORMAT_INSTRUCTION);
+        hasError = true;
+      } else {
+        setPasswordError('');
+      }
+    } else if (!password.trim()) {
+      setPasswordError('Please enter your portal password.');
+      hasError = true;
+    } else {
+      setPasswordError('');
+    }
+
+    if (hasError) return;
+
+    const resolvedName = trimmedName || fallbackNameForRole;
     const newUser: User = {
       id: `usr_${Date.now()}`,
       name: resolvedName,
-      email: email.trim() || 'user@mpatamatu.edu.zm',
-      phone: phone.trim() || '+260971234567',
+      email: email.trim() || '',
+      phone: phoneValidation.normalized,
       role,
       studentLevel: role === 'student' ? studentLevel : undefined,
       grade: role === 'student' ? grade : undefined,
       section: role === 'student' ? section : undefined,
       avatar: resolveUserAvatar(pfpDataUrl, resolvedName, role),
-      mfaEnabled: true,
-      mfaVerified: true,
+      mfaEnabled: false,
+      mfaVerified: false,
       designation: role === 'admin' ? 'School Administrator' : role === 'teacher' ? 'Subject Teacher' : undefined,
     };
 
     onLoginSuccess(newUser);
     setFullName('');
     setEmail('');
+    setPhone('');
     setPassword('');
+    setPhoneError('');
+    setPasswordError('');
+    setFullNameError('');
+    setShowPassword(false);
     setPfpDataUrl(null);
     setPfpError('');
-    setStep('form');
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-lg my-auto bg-white dark:bg-[#0B1A14] rounded-2xl shadow-2xl border border-slate-200 dark:border-emerald-900/80 overflow-hidden max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div className="relative w-full max-w-lg my-auto glass-modal rounded-3xl overflow-hidden max-h-[92vh] flex flex-col">
         
         {/* Clean Institutional Accent Rule */}
-        <div className="h-1 w-full bg-gradient-to-r from-emerald-900 via-amber-600 to-emerald-800 flex-shrink-0" />
+        <div className="h-1 w-full bg-gradient-to-r from-slate-900 via-amber-500 to-sky-700 flex-shrink-0" />
         
-        <div className="p-5 sm:p-6 overflow-y-auto">
-          <div className="flex items-center justify-between pb-3.5 border-b border-slate-200 dark:border-emerald-900/70">
+        <div className="p-4 sm:p-6 overflow-y-auto">
+          <div className="flex items-center justify-between pb-3.5 border-b border-slate-200/70 dark:border-white/15">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-emerald-900 text-amber-300">
+              <div className="p-2 rounded-xl bg-slate-900 text-amber-300 shadow-sm">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                  {step === 'mfa' ? 'Multi-Factor Verification (MFA)' : authMode === 'login' ? 'Secure Portal Access' : 'Create School Account'}
+                  {authMode === 'login' ? 'Secure Portal Access' : 'Create School Account'}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-emerald-300/80">
-                  Mpatamatu Secondary School · Centre 0118
+                <p className="text-xs text-slate-600 dark:text-white">
+                  Mpatamatu Secondary School · Centre 050525019
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-emerald-300 dark:hover:bg-emerald-900"
+              className="p-1.5 rounded-xl glass-control text-slate-600 dark:text-white"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {step === 'mfa' ? (
-            /* MFA Step */
-            <form onSubmit={handleVerifyMfa} className="mt-5 space-y-4">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800">
-                <img
-                  src={previewAvatarUrl}
-                  alt={fullName.trim() || fallbackNameForRole}
-                  className="w-12 h-12 rounded-full object-cover ring-2 ring-emerald-500/50 flex-shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-emerald-950 dark:text-emerald-50 truncate">
-                    {fullName.trim() || fallbackNameForRole}
-                  </div>
-                  <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                    {pfpDataUrl ? 'Custom PFP attached to profile' : 'Default initials profile picture'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h3 className="text-xs font-bold text-amber-950 dark:text-amber-200 uppercase">
-                      Two-Step Verification Required
-                    </h3>
-                    <p className="text-xs text-amber-900/90 dark:text-amber-300/90 mt-0.5">
-                      To protect sensitive student records and ECZ examination data, enter the 6-digit verification code sent to your registered mobile phone or email.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-center py-2">
-                <label className="block text-xs font-bold text-emerald-900 dark:text-emerald-200 mb-2">
-                  Enter 6-Digit Verification Code
-                </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="• • • • • •"
-                  className="w-48 mx-auto text-center font-mono tracking-widest text-2xl font-black py-2.5 px-3 rounded-xl border-2 border-emerald-400 dark:border-emerald-600 bg-emerald-50/50 dark:bg-emerald-900/30 text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  required
-                />
-                
-                <div className="mt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setMfaCode(generatedOtp)}
-                    className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 underline inline-flex items-center gap-1"
-                  >
-                    <span>Auto-fill Demo Code ({generatedOtp})</span>
-                  </button>
-                </div>
-              </div>
-
-              {mfaError && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 text-xs text-red-700 dark:text-red-300">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <span>{mfaError}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep('form')}
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline"
-                >
-                  Back to credentials
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl font-bold text-xs bg-emerald-700 hover:bg-emerald-800 text-white shadow-md shadow-emerald-900/20 transition-all flex items-center gap-2"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Verify &amp; Enter Portal</span>
-                </button>
-              </div>
-            </form>
-          ) : (
-            /* Login & Registration Form */
-            <form onSubmit={handleInitiateAuth} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmitAuth} className="mt-4 space-y-4">
 
               {/* Mode Switcher: Sign In vs Create Account */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-emerald-100/70 dark:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl glass-panel-subtle">
                 <button
                   type="button"
                   onClick={() => setAuthMode('login')}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                     authMode === 'login'
-                      ? 'bg-white dark:bg-emerald-800 text-emerald-950 dark:text-white shadow-sm'
-                      : 'text-emerald-800/80 dark:text-emerald-300 hover:text-emerald-950'
+                      ? 'bg-white/95 dark:bg-slate-700/75 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-700 dark:text-white hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -281,10 +237,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setAuthMode('register')}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                     authMode === 'register'
-                      ? 'bg-white dark:bg-emerald-800 text-emerald-950 dark:text-white shadow-sm'
-                      : 'text-emerald-800/80 dark:text-emerald-300 hover:text-emerald-950'
+                      ? 'bg-white/95 dark:bg-slate-700/75 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-700 dark:text-white hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <UserCheck className="w-3.5 h-3.5" />
@@ -293,27 +249,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               {/* Profile Picture (PFP) Upload Card */}
-              <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800">
+              <div className="p-3.5 rounded-2xl glass-panel-subtle">
                 <div className="flex items-center gap-3.5">
                   <div className="relative flex-shrink-0">
                     <img
                       src={previewAvatarUrl}
                       alt="Profile picture preview"
-                      className="w-16 h-16 rounded-full object-cover ring-2 ring-emerald-500/60 bg-white dark:bg-emerald-950 shadow-sm"
+                      className="w-16 h-16 rounded-full object-cover ring-2 ring-sky-500/40 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md shadow-sm"
                     />
-                    <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center ring-2 ring-white dark:ring-emerald-950">
+                    <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-sky-700 text-white flex items-center justify-center ring-2 ring-white dark:ring-slate-950">
                       <Camera className="w-3.5 h-3.5" />
                     </span>
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs font-extrabold text-emerald-950 dark:text-emerald-100">
-                      Profile Picture (PFP)
+                    <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      Profile Picture (PFP) <span className="font-semibold text-slate-700 dark:text-sky-300">(Optional)</span>
                     </div>
-                    <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5">
+                    <p className="text-[11px] text-slate-700 dark:text-white mt-0.5">
                       {pfpDataUrl
                         ? 'Your selected photo will display across your profile and header.'
-                        : 'Add your own profile photo so your account displays your PFP.'}
+                        : PFP_FORMAT_INSTRUCTION}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <input
@@ -328,7 +284,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isReadingPfp}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                        className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>
@@ -367,20 +323,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               
               {/* Account Type Selector upon registration or login */}
               <div>
-                <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1.5">
+                <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1">
                   Select Account Type
                 </label>
+                <p className="text-[11px] text-slate-600 dark:text-white mb-1.5">
+                  Choose the role that matches your school affiliation to unlock the right dashboard.
+                </p>
                 <div className="grid grid-cols-4 gap-2">
                   <button
                     type="button"
                     onClick={() => setRole('student')}
                     className={`p-2 rounded-xl border text-center transition-all ${
                       role === 'student'
-                        ? 'border-emerald-600 bg-emerald-100/80 dark:bg-emerald-800/80 font-bold text-emerald-950 dark:text-white shadow-sm'
-                        : 'border-emerald-200 dark:border-emerald-800 text-emerald-800/80 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30'
+                        ? 'border-sky-600 bg-white/70 dark:bg-white/15 backdrop-blur-md font-bold text-slate-900 dark:text-white shadow-sm'
+                        : 'border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
                     }`}
                   >
-                    <GraduationCap className="w-4 h-4 mx-auto mb-1 text-emerald-600 dark:text-emerald-300" />
+                    <GraduationCap className="w-4 h-4 mx-auto mb-1 text-sky-700 dark:text-white" />
                     <span className="text-[11px] block">Student</span>
                   </button>
 
@@ -389,8 +348,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     onClick={() => setRole('parent')}
                     className={`p-2 rounded-xl border text-center transition-all ${
                       role === 'parent'
-                        ? 'border-emerald-600 bg-emerald-100/80 dark:bg-emerald-800/80 font-bold text-emerald-950 dark:text-white shadow-sm'
-                        : 'border-emerald-200 dark:border-emerald-800 text-emerald-800/80 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30'
+                        ? 'border-sky-600 bg-white/70 dark:bg-white/15 backdrop-blur-md font-bold text-slate-900 dark:text-white shadow-sm'
+                        : 'border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
                     }`}
                   >
                     <Users className="w-4 h-4 mx-auto mb-1 text-purple-600 dark:text-purple-300" />
@@ -402,8 +361,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     onClick={() => setRole('teacher')}
                     className={`p-2 rounded-xl border text-center transition-all ${
                       role === 'teacher'
-                        ? 'border-emerald-600 bg-emerald-100/80 dark:bg-emerald-800/80 font-bold text-emerald-950 dark:text-white shadow-sm'
-                        : 'border-emerald-200 dark:border-emerald-800 text-emerald-800/80 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30'
+                        ? 'border-sky-600 bg-white/70 dark:bg-white/15 backdrop-blur-md font-bold text-slate-900 dark:text-white shadow-sm'
+                        : 'border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
                     }`}
                   >
                     <Briefcase className="w-4 h-4 mx-auto mb-1 text-blue-600 dark:text-blue-300" />
@@ -415,8 +374,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     onClick={() => setRole('admin')}
                     className={`p-2 rounded-xl border text-center transition-all ${
                       role === 'admin'
-                        ? 'border-emerald-600 bg-emerald-100/80 dark:bg-emerald-800/80 font-bold text-emerald-950 dark:text-white shadow-sm'
-                        : 'border-emerald-200 dark:border-emerald-800 text-emerald-800/80 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30'
+                        ? 'border-sky-600 bg-white/70 dark:bg-white/15 backdrop-blur-md font-bold text-slate-900 dark:text-white shadow-sm'
+                        : 'border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4 mx-auto mb-1 text-amber-600 dark:text-amber-300" />
@@ -427,10 +386,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {/* Junior vs Senior Level category selection for Student & Parent */}
               {(role === 'student' || role === 'parent') && (
-                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800">
-                  <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1.5">
+                <div className="p-3 rounded-xl bg-white/50 dark:bg-white/10 backdrop-blur-md border border-slate-300/80 dark:border-white/15">
+                  <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1">
                     Category: Junior vs Senior Level
                   </label>
+                  <p className="text-[11px] text-slate-700 dark:text-white mb-1.5">
+                    Select Grades 8–9 for Junior Secondary (JSLE) or Grades 10–12 for Senior School Certificate.
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -441,8 +403,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className={`p-2 rounded-lg text-xs font-bold border transition-all text-left ${
                         studentLevel === 'junior'
-                          ? 'border-emerald-600 bg-emerald-700 text-white'
-                          : 'border-emerald-200 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+                          ? 'border-sky-600 bg-sky-700 text-white'
+                          : 'border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white'
                       }`}
                     >
                       <div className="font-extrabold">Junior Level</div>
@@ -458,8 +420,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className={`p-2 rounded-lg text-xs font-bold border transition-all text-left ${
                         studentLevel === 'senior'
-                          ? 'border-emerald-600 bg-emerald-700 text-white'
-                          : 'border-emerald-200 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+                          ? 'border-sky-600 bg-sky-700 text-white'
+                          : 'border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white'
                       }`}
                     >
                       <div className="font-extrabold">Senior Level</div>
@@ -469,81 +431,230 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
 
-              {/* Full Name (if registering) */}
+              {/* Mode Instruction Notice */}
+              <div className="p-2.5 rounded-xl bg-white/55 dark:bg-white/10 backdrop-blur-md/25 border border-slate-200 dark:border-white/15 flex items-start gap-2 text-[11px] text-slate-700 dark:text-white">
+                <Info className="w-3.5 h-3.5 text-slate-700 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                <span>
+                  Fields marked <strong className="text-red-600 dark:text-red-400">*</strong> are required. Follow the format instructions below each field before submitting.
+                </span>
+              </div>
+
+              {/* Full Name */}
               <div>
-                <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1">
-                  Full Name / Student Name
+                <label
+                  htmlFor="auth-full-name"
+                  className="block text-xs font-bold text-slate-900 dark:text-white mb-1"
+                >
+                  Full Name / Student Name{' '}
+                  {authMode === 'register' && <span className="text-red-600 dark:text-red-400">*</span>}
                 </label>
                 <input
+                  id="auth-full-name"
                   type="text"
                   required={authMode === 'register'}
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder={role === 'student' ? 'e.g. Natasha Musonda' : role === 'teacher' ? 'e.g. Mr. Kenneth Tembo' : 'e.g. Mr. Joseph Musonda'}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (fullNameError) setFullNameError('');
+                  }}
+                  placeholder="Enter your full name"
+                  aria-describedby="auth-full-name-hint"
+                  className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                    fullNameError
+                      ? 'border-red-500 dark:border-red-500'
+                      : 'border-slate-300/80 dark:border-white/15'
+                  }`}
                 />
+                <p
+                  id="auth-full-name-hint"
+                  className="text-[11px] text-slate-600 dark:text-white mt-1"
+                >
+                  {FULL_NAME_FORMAT_INSTRUCTION}
+                </p>
+                {fullNameError && (
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300">
+                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{fullNameError}</span>
+                  </p>
+                )}
               </div>
 
               {/* Email / ID */}
               <div>
-                <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1">
+                <label
+                  htmlFor="auth-email-id"
+                  className="block text-xs font-bold text-slate-900 dark:text-white mb-1"
+                >
                   School Email or Student ID Number
                 </label>
                 <input
+                  id="auth-email-id"
                   type="text"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. n.musonda@student.mpatamatu.edu.zm"
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="name@mpatamatu.edu.zm"
+                  aria-describedby="auth-email-id-hint"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
+                <p
+                  id="auth-email-id-hint"
+                  className="text-[11px] text-slate-600 dark:text-white mt-1"
+                >
+                  {EMAIL_OR_ID_FORMAT_INSTRUCTION}
+                </p>
               </div>
 
-              {/* Phone (for MFA SMS) */}
+              {/* Phone */}
               <div>
-                <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1">
-                  Zambian Phone Number (+260...) for 2FA SMS
+                <label
+                  htmlFor="auth-phone"
+                  className="block text-xs font-bold text-slate-900 dark:text-white mb-1"
+                >
+                  Zambian Phone Number{' '}
+                  {authMode === 'register' && <span className="text-red-600 dark:text-red-400">*</span>}
                 </label>
                 <input
+                  id="auth-phone"
                   type="tel"
+                  inputMode="tel"
+                  required={authMode === 'register'}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (phoneError) setPhoneError('');
+                  }}
+                  onBlur={() => {
+                    if (phone.trim()) {
+                      const check = validateZambianPhone(phone, false);
+                      setPhoneError(check.valid ? '' : check.error || PHONE_FORMAT_INSTRUCTION);
+                    }
+                  }}
                   placeholder="+260973485009"
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                  aria-describedby="auth-phone-hint"
+                  aria-invalid={Boolean(phoneError)}
+                  className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono ${
+                    phoneError
+                      ? 'border-red-500 dark:border-red-500'
+                      : phoneCheckLive?.valid
+                      ? 'border-sky-600 dark:border-sky-400'
+                      : 'border-slate-300/80 dark:border-white/15'
+                  }`}
                 />
+                <p
+                  id="auth-phone-hint"
+                  className="text-[11px] text-slate-600 dark:text-white mt-1"
+                >
+                  {PHONE_FORMAT_INSTRUCTION}
+                </p>
+                {phoneCheckLive?.valid && !phoneError && (
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-white">
+                    <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>Valid format ({phoneCheckLive.normalized})</span>
+                  </p>
+                )}
+                {phoneError && (
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300">
+                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{phoneError}</span>
+                  </p>
+                )}
               </div>
 
               {/* Password */}
               <div>
-                <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1">
-                  Portal Password
+                <label
+                  htmlFor="auth-password"
+                  className="block text-xs font-bold text-slate-900 dark:text-white mb-1"
+                >
+                  Portal Password <span className="text-red-600 dark:text-red-400">*</span>
                 </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+                <div className="relative">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (passwordError) setPasswordError('');
+                    }}
+                    placeholder="e.g. Mpatamatu@2026"
+                    aria-describedby="auth-password-hint"
+                    aria-invalid={Boolean(passwordError)}
+                    className={`w-full pl-3 pr-10 py-2 text-xs sm:text-sm rounded-xl border bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500 ${
+                      passwordError
+                        ? 'border-red-500 dark:border-red-500'
+                        : authMode === 'register' && password && passwordEval.valid
+                        ? 'border-sky-600 dark:border-sky-400'
+                        : 'border-slate-300/80 dark:border-white/15'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-700 dark:text-white dark:hover:text-white"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p
+                  id="auth-password-hint"
+                  className="text-[11px] text-slate-600 dark:text-white mt-1"
+                >
+                  {PASSWORD_FORMAT_INSTRUCTION}
+                </p>
+
+                {authMode === 'register' && (
+                  <ul
+                    aria-label="Password requirements"
+                    className="mt-2 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/25 border border-slate-300/80 dark:border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]"
+                  >
+                    {passwordEval.rules.map((rule) => (
+                      <li
+                        key={rule.id}
+                        className={`flex items-center gap-1.5 font-medium ${
+                          rule.met
+                            ? 'text-slate-700 dark:text-white'
+                            : 'text-slate-600 dark:text-white'
+                        }`}
+                      >
+                        {rule.met ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300 flex-shrink-0" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 text-slate-600 dark:text-sky-700 flex-shrink-0" />
+                        )}
+                        <span>{rule.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {passwordError && (
+                  <p className="mt-1.5 flex items-start gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300">
+                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                    <span>{passwordError}</span>
+                  </p>
+                )}
               </div>
 
               {/* Submit Button */}
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm bg-emerald-700 hover:bg-emerald-800 text-white shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm bg-sky-700 hover:bg-sky-800 text-white shadow-md shadow-indigo-950/25 transition-all flex items-center justify-center gap-2"
                 >
                   <KeyRound className="w-4 h-4 text-amber-300" />
-                  <span>Proceed to Multi-Factor Verification</span>
+                  <span>{authMode === 'register' ? 'Create Account & Enter Portal' : 'Sign In & Enter Portal'}</span>
                 </button>
               </div>
 
-              <div className="text-center pt-2 border-t border-emerald-100 dark:border-emerald-800/60">
-                <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400">
-                  Protected by Mpatamatu ICT Security &bull; Contact Rodney Bwale (+260973485009) for credential resets.
+              <div className="text-center pt-2 border-t border-slate-300/80 dark:border-white/15">
+                <p className="text-[11px] text-slate-700 dark:text-sky-300">
+                  Protected by Mpatamatu ICT Security &bull; Contact Rodney Bwale (+260973485009) for support.
                 </p>
               </div>
             </form>
-          )}
 
         </div>
       </div>

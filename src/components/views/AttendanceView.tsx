@@ -213,7 +213,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       console.warn('Camera access denied or unavailable:', err);
       const msg = err instanceof Error ? err.message : 'Camera hardware unavailable';
       setCameraError(
-        `Unable to access camera (${msg}). You can still use the Photo Upload, Simulation Buttons, or Manual ECZ Code entry below!`
+        `Unable to access camera (${msg}). You can still upload a QR image or enter an ECZ / Student ID code below.`
       );
       setIsCameraActive(false);
     }
@@ -330,14 +330,6 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     setManualCodeInput('');
   };
 
-  // Quick Simulation Triggers for seamless testing
-  const handleSimulateScan = (studentId: string) => {
-    const st = students.find((s) => s.id === studentId);
-    if (!st) return;
-    // Pass raw JSON or ID
-    handleProcessQrString(st.id);
-  };
-
   // Export attendance register to CSV
   const handleExportCsv = () => {
     const headers = ['Student ID', 'Full Name', 'Grade', 'Stream', 'ECZ Exam Number', 'Date', 'Status', 'Check-In Time', 'Method'];
@@ -397,16 +389,16 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     <div className="space-y-6 sm:space-y-8">
       
       {/* Module Title Banner */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-5 sm:p-6 rounded-3xl glass-panel flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-2">
-            <QrCode className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800/65 text-slate-900 dark:text-white text-xs font-bold mb-2">
+            <QrCode className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" />
             <span>Smart Campus Contactless Attendance System</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-emerald-950 dark:text-emerald-50">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             Student QR Roll Call &amp; Validation Gate
           </h2>
-          <p className="text-xs sm:text-sm text-emerald-800/80 dark:text-emerald-300/80 mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-white mt-1 max-w-2xl">
             High-speed optical roll call scanner for homeroom teachers, school gates, and examination halls. Automatically validates identity and updates parental notifications.
           </p>
         </div>
@@ -417,30 +409,30 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             onClick={() => setSoundEnabled(!soundEnabled)}
             className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors ${
               soundEnabled
-                ? 'bg-emerald-50 dark:bg-emerald-900/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'
+                ? 'bg-white/50 dark:bg-white/10 backdrop-blur-md border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white'
                 : 'bg-zinc-100 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-500'
             }`}
             title="Toggle Audio Feedback"
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-sky-700" /> : <VolumeX className="w-4 h-4" />}
             <span className="hidden sm:inline">{soundEnabled ? 'Chime ON' : 'Mute'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportCsv}
-            className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-emerald-900 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 font-bold text-xs flex items-center gap-1.5 hover:bg-emerald-50 transition-colors shadow-sm"
+            className="px-3.5 py-2.5 rounded-xl bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white font-bold text-xs flex items-center gap-1.5 hover:bg-slate-100 transition-colors shadow-sm"
           >
-            <Download className="w-4 h-4 text-emerald-600" />
+            <Download className="w-4 h-4 text-sky-700" />
             <span>Export CSV</span>
           </button>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-emerald-900 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 font-bold text-xs flex items-center gap-1.5 hover:bg-emerald-50 transition-colors shadow-sm"
+            className="px-3.5 py-2.5 rounded-xl bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white font-bold text-xs flex items-center gap-1.5 hover:bg-slate-100 transition-colors shadow-sm"
           >
-            <Printer className="w-4 h-4 text-emerald-600" />
+            <Printer className="w-4 h-4 text-sky-700" />
             <span>Print Register</span>
           </button>
         </div>
@@ -448,51 +440,51 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
       {/* Real-time Attendance Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm">
-          <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase">
-            <span>Total Enrolled</span>
-            <Users className="w-4 h-4" />
+        <div className="p-4 rounded-2xl glass-panel glass-card-hover">
+          <div className="flex items-center justify-between text-slate-700 dark:text-white text-xs font-bold uppercase gap-1">
+            <span className="truncate">Total Enrolled</span>
+            <Users className="w-4 h-4 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-emerald-950 dark:text-emerald-50 mt-1">
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
             {stats.total}
           </div>
-          <div className="text-[10px] text-emerald-700/70 dark:text-emerald-400 mt-0.5">
+          <div className="text-[10px] text-slate-700 dark:text-sky-300 mt-0.5">
             Mpatamatu Registry
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm">
-          <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase">
-            <span>Present Today</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="p-4 rounded-2xl glass-panel glass-card-hover">
+          <div className="flex items-center justify-between text-slate-700 dark:text-white text-xs font-bold uppercase gap-1">
+            <span className="truncate">Present Today</span>
+            <CheckCircle2 className="w-4 h-4 text-sky-700 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="text-2xl font-black text-sky-700 dark:text-sky-300 mt-1 tabular-nums">
             {stats.present}
           </div>
-          <div className="text-[10px] text-emerald-700/70 dark:text-emerald-400 mt-0.5">
+          <div className="text-[10px] text-slate-700 dark:text-sky-300 mt-0.5 tabular-nums">
             {stats.qrScanned} Scanned via QR
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-emerald-950 border border-amber-200 dark:border-amber-800/60 shadow-sm">
-          <div className="flex items-center justify-between text-amber-700 dark:text-amber-400 text-xs font-bold uppercase">
-            <span>Late Check-Ins</span>
-            <Clock className="w-4 h-4 text-amber-500" />
+        <div className="p-4 rounded-2xl glass-panel glass-card-hover">
+          <div className="flex items-center justify-between text-amber-700 dark:text-amber-300 text-xs font-bold uppercase gap-1">
+            <span className="truncate">Late Check-Ins</span>
+            <Clock className="w-4 h-4 text-amber-500 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
+          <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
             {stats.late}
           </div>
-          <div className="text-[10px] text-amber-700/80 dark:text-amber-400 mt-0.5">
+          <div className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5 font-medium">
             Grace Period Marked
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-emerald-950 border border-red-200 dark:border-red-900/40 shadow-sm">
-          <div className="flex items-center justify-between text-red-700 dark:text-red-400 text-xs font-bold uppercase">
-            <span>Unchecked / Absent</span>
-            <AlertCircle className="w-4 h-4 text-red-500" />
+        <div className="p-4 rounded-2xl glass-panel glass-card-hover">
+          <div className="flex items-center justify-between text-red-700 dark:text-red-300 text-xs font-bold uppercase gap-1">
+            <span className="truncate">Unchecked</span>
+            <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-red-600 dark:text-red-400 mt-1">
+          <div className="text-2xl font-black text-red-600 dark:text-red-400 mt-1 tabular-nums">
             {stats.absent}
           </div>
           <div className="text-[10px] text-red-700/80 dark:text-red-400 mt-0.5">
@@ -500,16 +492,16 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 shadow-sm col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase">
-            <span>Roll Call Rate</span>
-            <Zap className="w-4 h-4 text-amber-500" />
+        <div className="p-4 rounded-2xl glass-panel glass-card-hover col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-slate-700 dark:text-white text-xs font-bold uppercase gap-1">
+            <span className="truncate">Roll Call Rate</span>
+            <Zap className="w-4 h-4 text-amber-500 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-emerald-950 dark:text-emerald-50 mt-1">
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
             {stats.rate}%
           </div>
-          <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-bold">
-            {stats.rate >= 90 ? '🌟 Excellent' : 'In Progress'}
+          <div className="text-[10px] text-slate-700 dark:text-sky-300 mt-0.5 font-bold">
+            {stats.rate >= 90 ? 'Excellent' : 'In Progress'}
           </div>
         </div>
       </div>
@@ -519,18 +511,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         
         {/* Left Column: Live Optical Scanner Chamber (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-emerald-950 rounded-3xl border border-emerald-200 dark:border-emerald-800 shadow-sm p-5 space-y-4">
+          <div className="glass-panel rounded-3xl p-5 space-y-4">
             
-            <div className="flex items-center justify-between pb-2 border-b border-emerald-100 dark:border-emerald-800">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-300/80 dark:border-white/15">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-black">
+                <div className="w-8 h-8 rounded-xl bg-sky-700 text-white flex items-center justify-center font-black">
                   <Camera className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50">
+                  <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
                     Optical QR Code Scanner Chamber
                   </h3>
-                  <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
+                  <p className="text-[11px] text-slate-700 dark:text-white">
                     Point student badge or screen toward camera for instant verification
                   </p>
                 </div>
@@ -546,7 +538,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
                         setTimeout(startCamera, 100);
                       }}
-                      className="px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 text-[11px] font-bold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100"
+                      className="px-2.5 py-1 rounded-lg border border-slate-300/80 dark:border-white/15 text-[11px] font-bold text-slate-700 dark:text-white hover:bg-slate-100"
                     >
                       Flip Camera
                     </button>
@@ -563,7 +555,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all"
+                    className="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all"
                   >
                     <Camera className="w-4 h-4" />
                     <span>Activate Live Camera</span>
@@ -573,7 +565,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             </div>
 
             {/* Video Viewport / Viewfinder */}
-            <div className="relative rounded-2xl overflow-hidden bg-emerald-950 aspect-video flex items-center justify-center border-2 border-emerald-300/60 dark:border-emerald-700 shadow-inner">
+            <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center border-2 border-slate-300/80 dark:border-white/15 shadow-inner">
               
               {isCameraActive ? (
                 <>
@@ -589,7 +581,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
                   {/* Optical Targeting Reticle & Laser Sweep Animation */}
                   <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                    <div className="w-56 h-56 sm:w-64 sm:h-64 border-2 border-emerald-400 rounded-3xl relative shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+                    <div className="w-56 h-56 sm:w-64 sm:h-64 border-2 border-sky-400 rounded-3xl relative shadow-[0_0_24px_rgba(56,189,248,0.4)]">
                       {/* Corner Target Marks */}
                       <div className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-amber-400 rounded-tl-lg" />
                       <div className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-amber-400 rounded-tr-lg" />
@@ -597,31 +589,31 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                       <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-amber-400 rounded-br-lg" />
 
                       {/* Sweeping Laser Bar */}
-                      <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_12px_#34d399] animate-pulse top-1/2 -translate-y-1/2" />
+                      <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-sky-300 to-transparent shadow-[0_0_14px_#38bdf8] animate-pulse top-1/2 -translate-y-1/2" />
                     </div>
                   </div>
 
-                  <div className="absolute bottom-3 px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-200 text-[10px] font-mono font-bold tracking-wider backdrop-blur-sm">
+                  <div className="absolute bottom-3 px-3 py-1 rounded-full bg-slate-950/80 text-slate-100 text-[10px] font-mono font-bold tracking-wider backdrop-blur-sm">
                     SCANNER READY &bull; REAL-TIME DECODER ACTIVE
                   </div>
                 </>
               ) : (
                 <div className="text-center p-6 space-y-3">
-                  <div className="w-16 h-16 rounded-2xl bg-emerald-900/80 border border-emerald-700 text-emerald-300 flex items-center justify-center mx-auto shadow-md">
+                  <div className="w-16 h-16 rounded-2xl bg-slate-900/80 border border-sky-600 text-sky-300 flex items-center justify-center mx-auto shadow-md">
                     <QrCode className="w-8 h-8" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-sm text-emerald-100">
+                    <h4 className="font-bold text-sm text-slate-100">
                       Camera Scanner is Currently Idle
                     </h4>
-                    <p className="text-xs text-emerald-400/80 max-w-sm mt-1">
-                      Click "Activate Live Camera" to begin scanning student badges, or use the fast simulation buttons below.
+                    <p className="text-xs text-slate-200 max-w-sm mt-1">
+                      Click "Activate Live Camera" to begin scanning student badges, upload a QR photo, or enter an ECZ number / Student ID below.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all inline-flex items-center gap-1.5"
+                    className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-800 text-white font-bold text-xs shadow-md transition-all inline-flex items-center gap-1.5"
                   >
                     <Camera className="w-4 h-4" />
                     <span>Launch Camera Scanner</span>
@@ -647,7 +639,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               <div
                 className={`p-4 rounded-2xl border-2 transition-all flex items-start gap-3.5 shadow-md animate-in slide-in-from-top-2 duration-200 ${
                   lastScanResult.status === 'success'
-                    ? 'bg-emerald-50 dark:bg-emerald-900/50 border-emerald-400 text-emerald-950 dark:text-emerald-50'
+                    ? 'bg-white/50 dark:bg-white/10 backdrop-blur-md border-sky-400 text-slate-900 dark:text-white'
                     : lastScanResult.status === 'duplicate'
                     ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-400 text-amber-950 dark:text-amber-50'
                     : 'bg-red-50 dark:bg-red-950/50 border-red-400 text-red-950 dark:text-red-50'
@@ -657,7 +649,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   <img
                     src={lastScanResult.student.avatar}
                     alt={lastScanResult.student.fullName}
-                    className="w-12 h-12 rounded-xl object-cover border-2 border-emerald-300 dark:border-emerald-700 shadow-sm flex-shrink-0"
+                    className="w-12 h-12 rounded-xl object-cover border-2 border-slate-300/80 dark:border-white/15 shadow-sm flex-shrink-0"
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
@@ -667,14 +659,14 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/70 dark:bg-emerald-950/60 border">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/70 dark:bg-slate-900/65 border">
                       {lastScanResult.status === 'success'
                         ? 'Check-In Confirmed'
                         : lastScanResult.status === 'duplicate'
                         ? 'Duplicate Warning'
                         : 'Scan Rejected'}
                     </span>
-                    <span className="text-[11px] font-mono text-emerald-800 dark:text-emerald-300">
+                    <span className="text-[11px] font-mono text-slate-700 dark:text-white">
                       {lastScanResult.timestamp}
                     </span>
                   </div>
@@ -683,25 +675,25 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     {lastScanResult.student?.fullName || 'Validation Alert'}
                   </div>
 
-                  <div className="text-xs text-emerald-800/90 dark:text-emerald-200/90 mt-0.5">
+                  <div className="text-xs text-slate-700 dark:text-white mt-0.5">
                     {lastScanResult.message}
                   </div>
 
                   {lastScanResult.student && (
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
-                      <span className="px-2 py-0.5 rounded bg-emerald-200/60 dark:bg-emerald-800/60 font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700/75 font-mono font-bold">
                         ECZ: {lastScanResult.student.eczExamNumber}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-200/60 dark:bg-emerald-800/60 font-bold">
+                      <span className="px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700/75 font-bold">
                         {lastScanResult.student.stream}
                       </span>
                       {lastScanResult.xpAwarded && (
-                        <span className="px-2 py-0.5 rounded bg-amber-400 text-emerald-950 font-black flex items-center gap-1 shadow-sm">
+                        <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-900 font-black flex items-center gap-1 shadow-sm">
                           <Sparkles className="w-2.5 h-2.5" />
                           <span>+{lastScanResult.xpAwarded} XP Awarded</span>
                         </span>
                       )}
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                      <span className="text-slate-700 dark:text-sky-300 font-semibold">
                         Parent SMS/Push Dispatched
                       </span>
                     </div>
@@ -710,52 +702,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               </div>
             )}
 
-            {/* Alternative Input Tools: Photo Upload, Simulation Buttons & Manual Entry */}
-            <div className="pt-2 border-t border-emerald-100 dark:border-emerald-800 space-y-3">
-              <div className="text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-amber-500" />
-                <span>Simulate / Fast Roll Call Testing Options</span>
-              </div>
-
-              {/* Fast Barcode Simulator Clickers */}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSimulateScan('std_senior_1')}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 text-xs font-bold border border-amber-300 dark:border-amber-700 transition-colors flex items-center gap-1"
-                >
-                  <span>Simulate: Natasha (12A)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSimulateScan('std_junior_1')}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200 text-xs font-bold border border-emerald-300 dark:border-emerald-700 transition-colors flex items-center gap-1"
-                >
-                  <span>Simulate: Chileshe (9B)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Pick a student who has not checked in today yet
-                    const unchecked = students.find(
-                      (s) => !s.attendanceHistory?.some((h) => h.date === selectedDate)
-                    );
-                    if (unchecked) handleSimulateScan(unchecked.id);
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-emerald-900 hover:bg-emerald-50 text-emerald-900 dark:text-emerald-100 text-xs font-bold border border-emerald-300 dark:border-emerald-700 transition-colors flex items-center gap-1"
-                >
-                  <span>Simulate Next Student</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleProcessQrString('INVALID_CODE_XYZ_999')}
-                  className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-bold border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 transition-colors"
-                >
-                  <span>Simulate Unknown Code</span>
-                </button>
+            {/* Alternative Input Tools: Photo Upload & Manual Entry */}
+            <div className="pt-2 border-t border-slate-300/80 dark:border-white/15 space-y-3">
+              <div className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5 text-amber-500" />
+                <span>Manual Lookup &amp; QR Image Upload</span>
               </div>
 
               {/* Upload QR Image file or manual code entry */}
@@ -772,28 +723,33 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full px-3 py-2 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-900/20 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full px-3 py-2 rounded-xl border border-dashed border-slate-300/80 dark:border-white/15 hover:border-sky-600 bg-white/50 dark:bg-white/10 backdrop-blur-md text-xs font-bold text-slate-700 dark:text-white flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <Upload className="w-3.5 h-3.5 text-emerald-600" />
+                    <Upload className="w-3.5 h-3.5 text-sky-700" />
                     <span>Upload QR Image / Photo</span>
                   </button>
                 </div>
 
                 {/* Manual Text Form */}
-                <form onSubmit={handleManualSubmit} className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={manualCodeInput}
-                    onChange={(e) => setManualCodeInput(e.target.value)}
-                    placeholder="Enter ECZ No. / Student ID..."
-                    className="flex-1 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 text-xs font-semibold text-emerald-950 dark:text-emerald-100 placeholder:text-emerald-700/50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition-colors"
-                  >
-                    Validate
-                  </button>
+                <form onSubmit={handleManualSubmit} className="space-y-1">
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={manualCodeInput}
+                      onChange={(e) => setManualCodeInput(e.target.value)}
+                      placeholder="Enter ECZ No. / Student ID..."
+                      className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs shadow-sm transition-colors"
+                    >
+                      Validate
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-600 dark:text-white">
+                    Format: ECZ Candidate No. (YYYY/GG/XXXX, e.g. 2026/12/0118) or Student ID.
+                  </p>
                 </form>
               </div>
 
@@ -804,11 +760,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
         {/* Right Column: Roll Call Session Settings & Mode (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white dark:bg-emerald-950 rounded-3xl border border-emerald-200 dark:border-emerald-800 shadow-sm p-5 space-y-4">
+          <div className="glass-panel rounded-3xl p-5 space-y-4">
             
-            <div className="flex items-center gap-2 pb-2 border-b border-emerald-100 dark:border-emerald-800">
-              <Clock className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50">
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-300/80 dark:border-white/15">
+              <Clock className="w-4 h-4 text-sky-700" />
+              <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
                 Roll Call Session Settings
               </h3>
             </div>
@@ -817,26 +773,29 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               
               {/* Date Selector */}
               <div>
-                <label className="block font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                <label className="block font-bold text-slate-900 dark:text-white mb-1">
                   Roll Call Date:
                 </label>
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-900/40 font-semibold text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/50 dark:bg-white/10 backdrop-blur-md font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
                 />
+                <span className="text-[10px] text-slate-600 dark:text-white mt-0.5 block">
+                  Format: YYYY-MM-DD (select today’s session date).
+                </span>
               </div>
 
               {/* Session Selector */}
               <div>
-                <label className="block font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                <label className="block font-bold text-slate-900 dark:text-white mb-1">
                   Active Period / Station:
                 </label>
                 <select
                   value={sessionName}
                   onChange={(e) => setSessionName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-950 font-semibold text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
                 >
                   <option value="Morning Roll Call (07:30)">Morning Homeroom Roll Call (07:30)</option>
                   <option value="Main Gate Arrival Check">School Gate Entry Scanner (07:00 - 08:00)</option>
@@ -848,7 +807,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
               {/* Check-In Mode (Present vs Late) */}
               <div>
-                <label className="block font-bold text-emerald-900 dark:text-emerald-200 mb-1">
+                <label className="block font-bold text-slate-900 dark:text-white mb-1">
                   Check-In Status Attribution:
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -857,8 +816,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     onClick={() => setScanMode('present')}
                     className={`py-2 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all ${
                       scanMode === 'present'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+                        ? 'bg-sky-600 text-white shadow-sm'
+                        : 'bg-white/50 dark:bg-white/10 backdrop-blur-md text-slate-900 dark:text-white border border-slate-300/80 dark:border-white/15'
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -870,8 +829,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     onClick={() => setScanMode('late')}
                     className={`py-2 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all ${
                       scanMode === 'late'
-                        ? 'bg-amber-500 text-emerald-950 shadow-sm'
-                        : 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+                        ? 'bg-amber-500 text-slate-900 shadow-sm'
+                        : 'bg-white/50 dark:bg-white/10 backdrop-blur-md text-slate-900 dark:text-white border border-slate-300/80 dark:border-white/15'
                     }`}
                   >
                     <Clock className="w-3.5 h-3.5" />
@@ -881,12 +840,12 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               </div>
 
               {/* Continuous Gate Duty Toggle */}
-              <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+              <div className="p-3 rounded-2xl bg-white/50 dark:bg-white/10 backdrop-blur-md border border-slate-300/80 dark:border-white/15 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-emerald-950 dark:text-emerald-100">
+                  <div className="font-bold text-slate-900 dark:text-white">
                     Continuous Gate Mode
                   </div>
-                  <div className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80">
+                  <div className="text-[10px] text-slate-700 dark:text-white">
                     Keep camera scanning stream without pausing
                   </div>
                 </div>
@@ -894,18 +853,19 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   type="checkbox"
                   checked={continuousScan}
                   onChange={(e) => setContinuousScan(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer"
+                  className="w-4 h-4 text-sky-700 rounded focus:ring-sky-500 cursor-pointer"
                 />
               </div>
 
             </div>
 
             {/* Quick Student ID Pass Opener */}
-            <div className="pt-2 border-t border-emerald-100 dark:border-emerald-800">
+            <div className="pt-2 border-t border-slate-300/80 dark:border-white/15">
               <button
                 type="button"
-                onClick={() => setModalStudent(students[0])}
-                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
+                disabled={students.length === 0}
+                onClick={() => students[0] && setModalStudent(students[0])}
+                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-45 disabled:cursor-not-allowed text-slate-900 font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
               >
                 <QrCode className="w-4 h-4" />
                 <span>Open Student Digital QR ID Pass Maker</span>
@@ -915,7 +875,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           </div>
 
           {/* Gamification Incentive Card */}
-          <div className="bg-gradient-to-br from-emerald-800 to-emerald-950 text-white rounded-3xl p-5 shadow-sm space-y-2.5 border border-emerald-700">
+          <div className="glass-emerald-hero text-white rounded-3xl p-5 space-y-2.5">
             <div className="flex items-center gap-2 text-amber-300 font-black text-xs uppercase tracking-wider">
               <Sparkles className="w-4 h-4" />
               <span>Contactless XP Incentive</span>
@@ -923,7 +883,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             <h4 className="font-black text-base text-white">
               Prompt Attendance Streak System
             </h4>
-            <p className="text-xs text-emerald-100/90 leading-relaxed">
+            <p className="text-xs text-slate-100/90 leading-relaxed">
               Every student who validates their presence via the contactless QR scanner earns <strong className="text-amber-300">+15 XP</strong> toward their next AI Avatar evolution tier and extends their consecutive attendance streak.
             </p>
           </div>
@@ -933,14 +893,14 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       </div>
 
       {/* Daily Roll Call Register & Verification Logs */}
-      <div className="bg-white dark:bg-emerald-950 rounded-3xl border border-emerald-200 dark:border-emerald-800 shadow-sm p-5 sm:p-6 space-y-4">
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
         
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-300/80 dark:border-white/15">
           <div>
-            <h3 className="font-extrabold text-base text-emerald-950 dark:text-emerald-50">
+            <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
               Daily Attendance Register &bull; {selectedDate}
             </h3>
-            <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80">
+            <p className="text-xs text-slate-700 dark:text-white">
               Showing {filteredStudents.length} students enrolled in selected filters
             </p>
           </div>
@@ -952,8 +912,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               onClick={() => setStatusFilter('all')}
               className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                 statusFilter === 'all'
-                  ? 'bg-emerald-700 text-white'
-                  : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200'
+                  ? 'bg-sky-700 text-white'
+                  : 'bg-slate-200/80 dark:bg-slate-800/65 text-slate-900 dark:text-white'
               }`}
             >
               All ({students.length})
@@ -963,8 +923,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               onClick={() => setStatusFilter('present')}
               className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                 statusFilter === 'present'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200'
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-slate-200/80 dark:bg-slate-800/65 text-slate-900 dark:text-white'
               }`}
             >
               Present ({stats.present})
@@ -974,7 +934,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               onClick={() => setStatusFilter('late')}
               className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                 statusFilter === 'late'
-                  ? 'bg-amber-500 text-emerald-950'
+                  ? 'bg-amber-500 text-slate-900'
                   : 'bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200'
               }`}
             >
@@ -997,24 +957,24 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         {/* Search & Stream Filter Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-sky-700 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by student, ECZ, or stream..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 text-xs font-semibold text-emerald-950 dark:text-emerald-100 placeholder:text-emerald-700/50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-500"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="text-xs font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+            <label className="text-xs font-bold text-slate-700 dark:text-white whitespace-nowrap">
               Grade:
             </label>
             <select
               value={gradeFilter}
               onChange={(e) => setGradeFilter(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 text-xs font-semibold text-emerald-950 dark:text-emerald-100"
+              className="w-full px-2.5 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md text-xs font-semibold text-slate-900 dark:text-white"
             >
               <option value="all">All Grades (8-12)</option>
               <option value="8">Grade 8</option>
@@ -1026,13 +986,13 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="text-xs font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+            <label className="text-xs font-bold text-slate-700 dark:text-white whitespace-nowrap">
               Stream:
             </label>
             <select
               value={streamFilter}
               onChange={(e) => setStreamFilter(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 text-xs font-semibold text-emerald-950 dark:text-emerald-100"
+              className="w-full px-2.5 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md text-xs font-semibold text-slate-900 dark:text-white"
             >
               <option value="all">All Streams</option>
               {allStreams.map((st) => (
@@ -1048,7 +1008,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-emerald-50/80 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200 font-extrabold border-b border-emerald-200 dark:border-emerald-800">
+              <tr className="bg-white/50 dark:bg-white/10 backdrop-blur-md text-slate-900 dark:text-white font-extrabold border-b border-slate-300/80 dark:border-white/15">
                 <th className="py-3 px-3">Student Name</th>
                 <th className="py-3 px-3">ECZ Exam Number</th>
                 <th className="py-3 px-3">Grade &amp; Stream</th>
@@ -1058,11 +1018,13 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 <th className="py-3 px-3 text-right">Quick Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-emerald-100 dark:divide-emerald-800/60 font-medium">
+            <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-medium">
               {paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-emerald-700 dark:text-emerald-400">
-                    No students match the selected roll call filter.
+                  <td colSpan={7} className="py-8 text-center text-slate-700 dark:text-sky-300">
+                    {students.length === 0
+                      ? 'No students registered yet.'
+                      : 'No students match the selected roll call filter.'}
                   </td>
                 </tr>
               ) : (
@@ -1075,31 +1037,31 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   return (
                     <tr
                       key={st.id}
-                      className="hover:bg-emerald-50/50 dark:hover:bg-emerald-900/30 transition-colors"
+                      className="hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
                     >
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2">
                           <img
                             src={st.avatar}
                             alt={st.fullName}
-                            className="w-8 h-8 rounded-lg object-cover border border-emerald-200 dark:border-emerald-700"
+                            className="w-8 h-8 rounded-lg object-cover border border-slate-300/80 dark:border-white/15"
                           />
                           <div>
-                            <div className="font-bold text-emerald-950 dark:text-emerald-100">
+                            <div className="font-bold text-slate-900 dark:text-white">
                               {st.fullName}
                             </div>
-                            <div className="text-[10px] text-emerald-700/70 dark:text-emerald-400">
+                            <div className="text-[10px] text-slate-700 dark:text-sky-300">
                               Parent: {st.parentName}
                             </div>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-900 dark:text-emerald-200">
+                      <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-white">
                         {st.eczExamNumber}
                       </td>
 
-                      <td className="py-2.5 px-3 font-semibold text-emerald-950 dark:text-emerald-100">
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
                         {st.stream} (Gr {st.grade})
                       </td>
 
@@ -1107,7 +1069,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         <span
                           className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
                             isPresent
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-800 dark:text-emerald-100'
+                              ? 'bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-white'
                               : isLate
                               ? 'bg-amber-100 text-amber-800 dark:bg-amber-800 dark:text-amber-100'
                               : 'bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200'
@@ -1115,7 +1077,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         >
                           {isPresent ? (
                             <>
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <CheckCircle2 className="w-3 h-3 text-sky-700" />
                               <span>Present</span>
                             </>
                           ) : isLate ? (
@@ -1132,18 +1094,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         </span>
                       </td>
 
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-emerald-900 dark:text-emerald-200">
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-900 dark:text-white">
                         {dayRecord?.timestamp || '--'}
                       </td>
 
                       <td className="py-2.5 px-3">
                         {dayRecord?.method === 'qr_scan' ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/60 dark:bg-emerald-900/60 px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-700 dark:text-white bg-slate-200/80 dark:bg-slate-800/65 px-2 py-0.5 rounded">
                             <QrCode className="w-3 h-3" />
                             <span>Contactless QR</span>
                           </span>
                         ) : dayRecord ? (
-                          <span className="text-[10px] text-emerald-600">Manual Entry</span>
+                          <span className="text-[10px] text-sky-700">Manual Entry</span>
                         ) : (
                           <span className="text-[10px] text-zinc-400">--</span>
                         )}
@@ -1166,8 +1128,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                             }}
                             className={`p-1.5 rounded-lg border text-xs font-bold transition-colors ${
                               isPresent
-                                ? 'bg-emerald-600 text-white border-emerald-700'
-                                : 'bg-white dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border-emerald-300 hover:bg-emerald-50'
+                                ? 'bg-sky-600 text-white border-sky-600'
+                                : 'bg-white/65 dark:bg-slate-900/55 backdrop-blur-md text-slate-700 dark:text-white border-slate-300/80 hover:bg-slate-100'
                             }`}
                           >
                             <Check className="w-3 h-3" />
@@ -1187,8 +1149,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                             }}
                             className={`p-1.5 rounded-lg border text-xs font-bold transition-colors ${
                               isLate
-                                ? 'bg-amber-500 text-emerald-950 border-amber-600'
-                                : 'bg-white dark:bg-emerald-900 text-amber-700 dark:text-amber-300 border-amber-300 hover:bg-amber-50'
+                                ? 'bg-amber-500 text-slate-900 border-amber-600'
+                                : 'bg-white/65 dark:bg-slate-900/55 backdrop-blur-md text-amber-700 dark:text-amber-300 border-amber-300 hover:bg-amber-50'
                             }`}
                           >
                             <Clock className="w-3 h-3" />
@@ -1198,7 +1160,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setModalStudent(st)}
-                            className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1"
+                            className="p-1.5 rounded-lg bg-white/55 dark:bg-white/15 backdrop-blur-md text-slate-700 dark:text-white border border-slate-300/80 dark:border-white/15 hover:bg-slate-100 text-xs font-bold flex items-center gap-1"
                             title="View Student QR Attendance Pass"
                           >
                             <QrCode className="w-3 h-3" />
@@ -1216,7 +1178,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
         {/* Pagination Controls */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-2 border-t border-emerald-100 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+          <div className="flex items-center justify-between pt-2 border-t border-slate-300/80 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-white">
             <span>
               Page {currentPage} of {totalPages}
             </span>
@@ -1225,7 +1187,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 type="button"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 disabled:opacity-40 hover:bg-emerald-100"
+                className="px-3 py-1 rounded-lg border border-slate-300/80 dark:border-white/15 disabled:opacity-40 hover:bg-slate-100"
               >
                 Previous
               </button>
@@ -1233,7 +1195,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 type="button"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="px-3 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 disabled:opacity-40 hover:bg-emerald-100"
+                className="px-3 py-1 rounded-lg border border-slate-300/80 dark:border-white/15 disabled:opacity-40 hover:bg-slate-100"
               >
                 Next
               </button>

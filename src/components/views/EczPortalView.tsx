@@ -30,7 +30,7 @@ import {
 interface EczPortalViewProps {
   currentUser: User | null;
   students: StudentRecord[];
-  activeStudent: StudentRecord;
+  activeStudent: StudentRecord | null;
   onSelectStudent: (student: StudentRecord) => void;
   onTriggerNotification: (notif: {
     title: string;
@@ -49,9 +49,9 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
   onTriggerNotification,
 }) => {
   // Search parameters
-  const [examNumberInput, setExamNumberInput] = useState<string>(activeStudent.eczExamNumber);
-  const [centerNumberInput, setCenterNumberInput] = useState<string>('0118');
-  const [levelFilter, setLevelFilter] = useState<'all' | 'junior' | 'senior'>(activeStudent.level);
+  const [examNumberInput, setExamNumberInput] = useState<string>(activeStudent?.eczExamNumber || '');
+  const [centerNumberInput, setCenterNumberInput] = useState<string>('050525019');
+  const [levelFilter, setLevelFilter] = useState<'all' | 'junior' | 'senior'>(activeStudent?.level || 'all');
   const [examYear, setExamYear] = useState<number>(2026);
   const [captchaInput, setCaptchaInput] = useState<string>('');
   const [captchaCode, setCaptchaCode] = useState<string>('7K82');
@@ -68,9 +68,14 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
   // Print reference
   const statementPrintRef = useRef<HTMLDivElement>(null);
 
-  // Initialize with active student's official statement
+  // Initialize with active student's official statement if present
   useEffect(() => {
-    loadStudentStatement(activeStudent);
+    if (activeStudent) {
+      loadStudentStatement(activeStudent);
+    } else {
+      setCurrentStatement(null);
+      setStatementQrUrl('');
+    }
   }, [activeStudent]);
 
   const generateNewCaptcha = () => {
@@ -149,39 +154,39 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
     <div className="space-y-6 sm:space-y-8">
       
       {/* ECZ Official Banner */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#0B1A14] border border-slate-200/90 dark:border-emerald-900/70 shadow-xs relative overflow-hidden">
+      <div className="p-5 sm:p-6 rounded-3xl glass-panel relative overflow-hidden">
         {/* National Ribbon Strip */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-800 via-amber-500 to-emerald-700" />
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-slate-800 via-amber-500 to-sky-700" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center font-black text-xl shadow-xs ring-1 ring-amber-400/50 flex-shrink-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center font-black text-xl shadow-xs ring-1 ring-amber-400/50 flex-shrink-0">
               ECZ
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-1">
-                <Award className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/50 dark:bg-white/10 backdrop-blur-md text-slate-900 dark:text-white text-xs font-bold mb-1">
+                <Award className="w-3.5 h-3.5 text-slate-700 dark:text-sky-300" />
                 <span>Republic of Zambia &bull; Examinations Council of Zambia</span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-emerald-50">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
                 Official Candidate Results Portal &amp; Statement of Results
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-emerald-300/80 mt-0.5 max-w-2xl">
-                National Candidate Verification System &bull; Centre 0118: Mpatamatu Secondary School, Luanshya District. Instant access to certified provisional results.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-white mt-0.5 max-w-2xl">
+                National Candidate Verification System &bull; Centre 050525019: Mpatamatu Secondary School, Luanshya District. Instant access to certified provisional results.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {currentUser && (
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-emerald-900/50 border border-slate-200 dark:border-emerald-700">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-white/55 dark:bg-white/10 backdrop-blur-md border border-slate-200 dark:border-white/15">
                 <img
                   src={currentUser.avatar}
                   alt={currentUser.name}
                   referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded-full object-cover ring-1 ring-emerald-500/40"
+                  className="w-6 h-6 rounded-full object-cover ring-1 ring-sky-500/40"
                 />
-                <span className="text-xs font-bold text-slate-900 dark:text-emerald-100 max-w-[120px] truncate">
+                <span className="text-xs font-bold text-slate-900 dark:text-white max-w-[120px] truncate">
                   {currentUser.name}
                 </span>
               </div>
@@ -190,9 +195,9 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
             <button
               type="button"
               onClick={() => setShowVerificationModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-emerald-900/50 border border-slate-200 dark:border-emerald-700 text-slate-800 dark:text-emerald-100 font-bold text-xs flex items-center gap-1.5 hover:bg-slate-100 transition-colors shadow-xs"
+              className="px-3.5 py-2 rounded-xl bg-white/55 dark:bg-white/10 backdrop-blur-md border border-slate-200 dark:border-white/15 text-slate-800 dark:text-white font-bold text-xs flex items-center gap-1.5 hover:bg-slate-100 transition-colors shadow-xs"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-slate-700 dark:text-sky-300" />
               <span>Verify Legitimacy</span>
             </button>
 
@@ -200,7 +205,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
               <button
                 type="button"
                 onClick={handlePrintStatement}
-                className="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all"
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-950 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all"
               >
                 <Printer className="w-4 h-4 text-amber-300" />
                 <span>Print Official Statement</span>
@@ -211,16 +216,16 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
       </div>
 
       {/* Candidate Query Search Chamber */}
-      <div className="bg-white dark:bg-[#0B1A14] rounded-2xl border border-slate-200/90 dark:border-emerald-900/70 shadow-xs p-5 sm:p-6 space-y-4">
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
         
-        <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-300/80 dark:border-white/15">
           <div className="flex items-center gap-2">
-            <Search className="w-4 h-4 text-emerald-600" />
-            <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50">
+            <Search className="w-4 h-4 text-sky-700 dark:text-sky-300" />
+            <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
               Candidate Examination Lookup &amp; Verification Query
             </h3>
           </div>
-          <span className="text-[11px] font-bold text-emerald-700/80 dark:text-emerald-300/80 hidden sm:inline">
+          <span className="text-[11px] font-bold text-slate-700 dark:text-white hidden sm:inline">
             Directly linked to ECZ National Candidate Database
           </span>
         </div>
@@ -231,84 +236,90 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
             
             {/* Candidate Examination Number Input */}
             <div>
-              <label className="block font-bold text-emerald-950 dark:text-emerald-200 mb-1">
-                Examination Number:
+              <label className="block font-bold text-slate-900 dark:text-white mb-1">
+                Examination Number: *
               </label>
               <input
                 type="text"
                 value={examNumberInput}
                 onChange={(e) => setExamNumberInput(e.target.value)}
                 placeholder="e.g. 2026/12/0118"
-                className="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-900/40 font-mono font-bold text-emerald-950 dark:text-emerald-100 placeholder:font-sans placeholder:font-normal focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/20 bg-white/60 dark:bg-white/10 backdrop-blur-md font-mono font-bold text-slate-900 dark:text-white placeholder:font-sans placeholder:font-normal placeholder:text-slate-500 dark:placeholder:text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
                 required
               />
-              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400 mt-0.5 block">
-                Format: 2026/12/XXXX
+              <span className="text-[10px] text-slate-700 dark:text-white mt-0.5 block">
+                Format: YYYY/GG/XXXX (e.g. 2026/12/0118)
               </span>
             </div>
 
             {/* Examination Center Number Input */}
             <div>
-              <label className="block font-bold text-emerald-950 dark:text-emerald-200 mb-1">
-                Center Number:
+              <label className="block font-bold text-slate-900 dark:text-white mb-1">
+                Center Number: *
               </label>
               <input
                 type="text"
                 value={centerNumberInput}
                 onChange={(e) => setCenterNumberInput(e.target.value)}
-                placeholder="e.g. 0118"
-                className="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-900/40 font-mono font-bold text-emerald-950 dark:text-emerald-100 placeholder:font-sans placeholder:font-normal focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                placeholder="e.g. 050525019"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/20 bg-white/60 dark:bg-white/10 backdrop-blur-md font-mono font-bold text-slate-900 dark:text-white placeholder:font-sans placeholder:font-normal placeholder:text-slate-500 dark:placeholder:text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
                 required
               />
-              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400 mt-0.5 block">
-                Mpatamatu Sec: <strong>0118</strong>
+              <span className="text-[10px] text-slate-700 dark:text-white mt-0.5 block">
+                9 digits — Mpatamatu Sec: <strong>050525019</strong>
               </span>
             </div>
 
             {/* Examination Level */}
             <div>
-              <label className="block font-bold text-emerald-950 dark:text-emerald-200 mb-1">
+              <label className="block font-bold text-slate-900 dark:text-white mb-1">
                 Examination Level:
               </label>
               <select
                 value={levelFilter}
                 onChange={(e) => setLevelFilter(e.target.value as any)}
-                className="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 font-semibold text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
               >
                 <option value="all">All Levels (Grade 9 &amp; 12)</option>
                 <option value="senior">Grade 12 School Certificate (SCE / GCE)</option>
                 <option value="junior">Grade 9 Junior Secondary (JSSLE)</option>
               </select>
+              <span className="text-[10px] text-slate-700 dark:text-white mt-0.5 block">
+                Filter by Junior (JSSLE) or Senior (SCE)
+              </span>
             </div>
 
             {/* Examination Year */}
             <div>
-              <label className="block font-bold text-emerald-950 dark:text-emerald-200 mb-1">
+              <label className="block font-bold text-slate-900 dark:text-white mb-1">
                 Session Year:
               </label>
               <select
                 value={examYear}
                 onChange={(e) => setExamYear(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 font-semibold text-emerald-950 dark:text-emerald-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/20 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
               >
-                <option value={2026}>2026 (Current Academic Session)</option>
-                <option value={2025}>2025 (Previous National Examination)</option>
+                <option value={2026}>2026 (Current)</option>
+                <option value={2025}>2025 (Previous)</option>
               </select>
+              <span className="text-[10px] text-slate-700 dark:text-white mt-0.5 block">
+                Select the examination year (YYYY)
+              </span>
             </div>
 
             {/* Security Captcha Box */}
             <div>
-              <label className="block font-bold text-emerald-950 dark:text-emerald-200 mb-1">
-                Security Code:
+              <label className="block font-bold text-slate-900 dark:text-white mb-1">
+                Security Code: *
               </label>
               <div className="flex items-center gap-1.5">
-                <div className="px-3 py-1.5 rounded-xl bg-emerald-900 text-amber-300 font-mono font-black text-sm tracking-widest select-none shadow-inner border border-emerald-700">
+                <div className="px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 font-mono font-black text-sm tracking-widest select-none shadow-inner border border-sky-600">
                   {captchaCode}
                 </div>
                 <button
                   type="button"
                   onClick={generateNewCaptcha}
-                  className="p-2 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                  className="p-2 rounded-xl border border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100"
                   title="Generate new code"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -319,7 +330,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                   value={captchaInput}
                   onChange={(e) => setCaptchaInput(e.target.value)}
                   placeholder="Code"
-                  className="w-20 px-2 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-900 font-mono font-bold text-center text-xs uppercase"
+                  className="w-20 px-2 py-2 rounded-xl border border-slate-300/80 dark:border-white/20 bg-white/65 dark:bg-white/10 backdrop-blur-md font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-200 text-center text-xs uppercase"
                   required
                 />
               </div>
@@ -328,60 +339,16 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
           </div>
 
           {captchaError && (
-            <p className="text-xs text-red-600 font-bold">
-              Incorrect security code entered. Please type the 4-digit code shown in the green box.
+            <p className="text-xs text-red-600 dark:text-rose-300 font-bold">
+              Incorrect security code entered. Please type the 4-digit code shown in the dark blue box.
             </p>
           )}
 
-          {/* Form Action & Demo Switchers */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-            {/* Quick Demo Candidate Clickers */}
-            <div className="flex flex-wrap items-center gap-1.5 text-xs w-full sm:w-auto">
-              <span className="font-bold text-emerald-800 dark:text-emerald-300 text-[11px]">Quick Check:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  const s = students.find((st) => st.id === 'std_senior_1') || students[0];
-                  setExamNumberInput(s.eczExamNumber);
-                  setCenterNumberInput('0118');
-                  setLevelFilter('senior');
-                  setCaptchaInput(captchaCode);
-                  onSelectStudent(s);
-                  loadStudentStatement(s);
-                }}
-                className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] transition-all ${
-                  activeStudent.id === 'std_senior_1'
-                    ? 'bg-amber-400 text-emerald-950 border-amber-500 shadow-xs'
-                    : 'bg-white dark:bg-emerald-900 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
-                }`}
-              >
-                Natasha Musonda (Senior 12A &bull; 6 Pts &bull; Center 0118)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const s = students.find((st) => st.id === 'std_junior_1') || students[1];
-                  setExamNumberInput(s.eczExamNumber);
-                  setCenterNumberInput('0118');
-                  setLevelFilter('junior');
-                  setCaptchaInput(captchaCode);
-                  onSelectStudent(s);
-                  loadStudentStatement(s);
-                }}
-                className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] transition-all ${
-                  activeStudent.id === 'std_junior_1'
-                    ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
-                    : 'bg-white dark:bg-emerald-900 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
-                }`}
-              >
-                Chileshe Mulenga (Junior 9B &bull; JSSLE &bull; Center 0118)
-              </button>
-            </div>
-
+          {/* Form Action */}
+          <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition-all"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition-all"
             >
               <Search className="w-4 h-4" />
               <span>Verify &amp; Retrieve Statement</span>
@@ -401,14 +368,29 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
 
       </div>
 
+      {/* Empty State when no statement loaded */}
+      {!currentStatement && (
+        <div className="p-8 sm:p-12 rounded-3xl glass-panel text-center space-y-3">
+          <div className="w-14 h-14 rounded-2xl bg-slate-200/80 dark:bg-slate-800/65 text-slate-700 dark:text-amber-300 flex items-center justify-center mx-auto">
+            <Award className="w-7 h-7" />
+          </div>
+          <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white">
+            Ready to Verify Candidate Results
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-white max-w-md mx-auto">
+            Enter an Examination Number and Centre <strong>050525019</strong> above to look up a statement.
+          </p>
+        </div>
+      )}
+
       {/* Official ECZ Statement of Results Document Container */}
       {currentStatement && (
         <div className="space-y-4">
           
           {/* Document Action Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-950 dark:text-emerald-100">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+              <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse" />
               <span>Official Certified Statement &bull; Serial: {currentStatement.serialNumber}</span>
             </div>
 
@@ -416,11 +398,11 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
               <button
                 type="button"
                 onClick={handleCopyVerificationLink}
-                className="px-3 py-1.5 rounded-xl bg-white dark:bg-emerald-900 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100 font-bold text-xs flex items-center gap-1.5 hover:bg-emerald-50"
+                className="px-3 py-1.5 rounded-xl bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white font-bold text-xs flex items-center gap-1.5 hover:bg-slate-100"
               >
                 {copiedLink ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sky-700" />
                     <span>Link Copied</span>
                   </>
                 ) : (
@@ -434,7 +416,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
               <button
                 type="button"
                 onClick={handlePrintStatement}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Document</span>
@@ -445,110 +427,112 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
           {/* The Physical-Style Statement of Results Document Sheet */}
           <div
             ref={statementPrintRef}
-            className="bg-[#fafaf6] dark:bg-emerald-950 text-emerald-950 dark:text-emerald-50 rounded-3xl border-4 border-emerald-800 dark:border-emerald-700 p-6 sm:p-10 shadow-2xl relative overflow-hidden max-w-4xl mx-auto print:border-none print:shadow-none print:p-0 print:m-0"
+            className="bg-[#fafaf6] dark:bg-slate-900 text-slate-900 dark:text-white rounded-3xl border-4 border-sky-800 dark:border-white/15 p-6 sm:p-10 shadow-2xl relative overflow-hidden max-w-4xl mx-auto print:border-none print:shadow-none print:p-0 print:m-0"
           >
             {/* Subtle Security Guilloche Background Watermark Pattern */}
-            <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] pointer-events-none flex items-center justify-center font-serif text-8xl font-black rotate-[-25deg] select-none text-emerald-900">
+            <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] pointer-events-none flex items-center justify-center font-serif text-8xl font-black rotate-[-25deg] select-none text-slate-900">
               EXAMINATIONS COUNCIL OF ZAMBIA
             </div>
 
             {/* Official Institutional Header */}
-            <div className="border-b-2 border-emerald-900 dark:border-emerald-700 pb-5 text-center relative space-y-2">
+            <div className="border-b-2 border-sky-800 dark:border-white/15 pb-5 text-center relative space-y-2">
               
               {/* National Crest Badge */}
               <div className="flex items-center justify-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-900 text-amber-400 flex items-center justify-center font-serif font-black text-2xl shadow-md border-2 border-amber-400">
+                <div className="w-14 h-14 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center font-serif font-black text-2xl shadow-md border-2 border-amber-400">
                   🇿🇲
                 </div>
               </div>
 
               <div>
-                <h1 className="text-xl sm:text-2xl font-serif font-black uppercase tracking-wider text-emerald-950 dark:text-emerald-100">
+                <h1 className="text-xl sm:text-2xl font-serif font-black uppercase tracking-wider text-slate-900 dark:text-white">
                   Republic of Zambia
                 </h1>
-                <h2 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-emerald-900 dark:text-amber-300">
+                <h2 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-slate-900 dark:text-amber-300">
                   Examinations Council of Zambia
                 </h2>
-                <div className="inline-block px-4 py-1 rounded-full bg-emerald-900 text-amber-300 font-bold text-xs tracking-wider uppercase mt-1">
+                <div className="inline-block px-4 py-1 rounded-full bg-slate-900 text-amber-300 font-bold text-xs tracking-wider uppercase mt-1">
                   Provisional Statement of Results
                 </div>
-                <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mt-1 uppercase">
+                <div className="text-xs font-semibold text-slate-700 dark:text-white mt-1 uppercase">
                   {currentStatement.levelTitle} &bull; SESSION {currentStatement.examYear}
                 </div>
               </div>
 
               {/* Serial & Date Bar */}
-              <div className="flex items-center justify-between text-[11px] font-mono font-bold text-emerald-900 dark:text-emerald-300 pt-2 border-t border-emerald-200 dark:border-emerald-800">
+              <div className="flex items-center justify-between text-[11px] font-mono font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-300/80 dark:border-white/15">
                 <span>SERIAL NO: {currentStatement.serialNumber}</span>
                 <span>DATE OF ISSUE: {currentStatement.issuedDate}</span>
               </div>
             </div>
 
             {/* Candidate Bio Table */}
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-emerald-50/70 dark:bg-emerald-900/30 p-4 rounded-2xl border border-emerald-300 dark:border-emerald-800">
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white/50 dark:bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-slate-300/80 dark:border-white/15">
               <div className="flex items-center gap-3">
-                <img
-                  src={activeStudent.avatar}
-                  alt={currentStatement.candidateName}
-                  referrerPolicy="no-referrer"
-                  className="w-11 h-11 rounded-xl object-cover ring-2 ring-emerald-500/40 flex-shrink-0"
-                />
+                {activeStudent?.avatar && (
+                  <img
+                    src={activeStudent.avatar}
+                    alt={currentStatement.candidateName}
+                    referrerPolicy="no-referrer"
+                    className="w-11 h-11 rounded-xl object-cover ring-2 ring-sky-500/40 flex-shrink-0"
+                  />
+                )}
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                  <span className="block text-[10px] font-bold uppercase text-slate-700 dark:text-sky-300">
                     Candidate Full Name:
                   </span>
-                  <span className="font-black text-sm text-emerald-950 dark:text-emerald-100">
+                  <span className="font-black text-sm text-slate-900 dark:text-white">
                     {currentStatement.candidateName}
                   </span>
                 </div>
               </div>
 
               <div>
-                <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                <span className="block text-[10px] font-bold uppercase text-slate-700 dark:text-sky-300">
                   Candidate Examination Number:
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-black text-sm text-emerald-950 dark:text-emerald-100">
+                  <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
                     {currentStatement.examNumber}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-800 dark:text-emerald-100">
-                    <ShieldCheck className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-300" />
+                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[9px] font-black uppercase bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-white">
+                    <ShieldCheck className="w-2.5 h-2.5 text-sky-700 dark:text-white" />
                     <span>Verified</span>
                   </span>
                 </div>
               </div>
 
               <div>
-                <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                <span className="block text-[10px] font-bold uppercase text-slate-700 dark:text-sky-300">
                   Examination Centre:
                 </span>
-                <span className="font-bold text-emerald-950 dark:text-emerald-100">
+                <span className="font-bold text-slate-900 dark:text-white">
                   {currentStatement.centreName}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                  <span className="block text-[10px] font-bold uppercase text-slate-700 dark:text-sky-300">
                     Center Number:
                   </span>
-                  <span className="font-mono font-black text-xs text-emerald-950 dark:text-emerald-100 bg-emerald-200/50 dark:bg-emerald-800/50 px-2 py-0.5 rounded">
+                  <span className="font-mono font-black text-xs text-slate-900 dark:text-white bg-slate-200/50 dark:bg-slate-700/75 px-2 py-0.5 rounded">
                     {currentStatement.centreCode}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                  <span className="block text-[10px] font-bold uppercase text-slate-700 dark:text-sky-300">
                     Gender:
                   </span>
-                  <span className="font-bold text-emerald-950 dark:text-emerald-100">
+                  <span className="font-bold text-slate-900 dark:text-white">
                     {currentStatement.gender}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-emerald-700/80 dark:text-emerald-400">
+                  <span className="block text-[10px] font-bold uppercase text-slate-700 dark:text-sky-300">
                     Date of Birth:
                   </span>
-                  <span className="font-bold text-emerald-950 dark:text-emerald-100">
+                  <span className="font-bold text-slate-900 dark:text-white">
                     {currentStatement.dob}
                   </span>
                 </div>
@@ -559,7 +543,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
             <div className="mt-5 overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-emerald-900 text-amber-300 font-extrabold uppercase border-b-2 border-emerald-950 text-[11px]">
+                  <tr className="bg-slate-900 text-amber-300 font-extrabold uppercase border-b-2 border-indigo-900 text-[11px]">
                     <th className="py-2.5 px-3">Subject Code</th>
                     <th className="py-2.5 px-3">Subject Description</th>
                     <th className="py-2.5 px-3 text-center">Score (%)</th>
@@ -567,30 +551,30 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                     <th className="py-2.5 px-3 text-right">Standard Classification</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-200 dark:divide-emerald-800 font-medium">
+                <tbody className="divide-y divide-slate-300/60 dark:divide-white/10 font-medium">
                   {currentStatement.subjects.map((sub, idx) => (
                     <tr
                       key={idx}
-                      className={idx % 2 === 0 ? 'bg-transparent' : 'bg-emerald-50/40 dark:bg-emerald-900/20'}
+                      className={idx % 2 === 0 ? 'bg-transparent' : 'bg-white/50 dark:bg-white/10 backdrop-blur-md'}
                     >
-                      <td className="py-2.5 px-3 font-mono font-black text-emerald-950 dark:text-emerald-100">
+                      <td className="py-2.5 px-3 font-mono font-black text-slate-900 dark:text-white">
                         {sub.code}
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-emerald-950 dark:text-emerald-100">
+                      <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                         {sub.name}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono font-bold text-emerald-950 dark:text-emerald-100">
+                      <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-900 dark:text-white">
                         {sub.mark}%
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span className={`inline-flex items-center justify-center w-7 h-7 rounded-lg font-black text-xs ${
                           sub.grade === '1'
-                            ? 'bg-amber-400 text-emerald-950 shadow-xs'
+                            ? 'bg-amber-400 text-slate-900 shadow-xs'
                             : sub.grade === '2'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-sky-600 text-white'
                             : Number(sub.grade) <= 4
                             ? 'bg-blue-600 text-white'
-                            : 'bg-emerald-100 dark:bg-emerald-800 text-emerald-950 dark:text-emerald-100'
+                            : 'bg-white/70 dark:bg-white/15 backdrop-blur-md text-slate-900 dark:text-white'
                         }`}>
                           {sub.grade}
                         </span>
@@ -602,7 +586,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                             : sub.gradeTitle === 'MERIT'
                             ? 'bg-blue-100 text-blue-900'
                             : sub.gradeTitle === 'CREDIT'
-                            ? 'bg-emerald-100 text-emerald-900'
+                            ? 'bg-slate-200/80 text-slate-900'
                             : 'bg-zinc-100 text-zinc-800'
                         }`}>
                           {sub.gradeTitle}
@@ -615,8 +599,8 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
             </div>
 
             {/* Overall Qualification & Aggregate Summary Box */}
-            <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-emerald-900 to-teal-950 text-white space-y-2 border border-emerald-700 shadow-md">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-700/80 pb-2">
+            <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-slate-900/90 to-indigo-950/90 text-white space-y-2 border border-sky-600 shadow-md">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-600/80 pb-2">
                 <div>
                   <span className="text-[10px] uppercase font-bold tracking-wider text-amber-300">
                     Candidate Aggregate Performance:
@@ -627,7 +611,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                 </div>
 
                 <div className="sm:text-right">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-200">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-100">
                     Official Award Standing:
                   </span>
                   <div className="text-sm font-black text-white">
@@ -636,14 +620,14 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                 </div>
               </div>
 
-              <div className="text-xs text-emerald-100 font-semibold pt-1">
+              <div className="text-xs text-slate-100 font-semibold pt-1">
                 <span className="text-amber-300 font-bold">Official Decision Remarks: </span>
                 <span>{currentStatement.aggregateSummary.remarks}</span>
               </div>
             </div>
 
             {/* Cryptographic QR Code & Digital Signature Stamp */}
-            <div className="mt-6 pt-5 border-t-2 border-emerald-900 dark:border-emerald-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="mt-6 pt-5 border-t-2 border-sky-800 dark:border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4">
               
               {/* QR Verification Code */}
               <div className="flex items-center gap-3">
@@ -651,7 +635,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                   <img
                     src={statementQrUrl}
                     alt="ECZ Cryptographic Verification QR"
-                    className="w-20 h-20 sm:w-24 sm:h-24 p-1 bg-white rounded-xl border-2 border-emerald-300 shadow-sm"
+                    className="w-20 h-20 sm:w-24 sm:h-24 p-1 bg-white rounded-xl border-2 border-slate-300/80 shadow-sm"
                   />
                 ) : (
                   <div className="w-20 h-20 bg-zinc-100 flex items-center justify-center text-xs">
@@ -659,13 +643,13 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                   </div>
                 )}
                 <div className="text-[10px] space-y-0.5">
-                  <div className="font-bold text-emerald-950 dark:text-emerald-100 uppercase">
+                  <div className="font-bold text-slate-900 dark:text-white uppercase">
                     Scan to Verify Authenticity
                   </div>
-                  <div className="text-emerald-700 dark:text-emerald-400 font-mono text-[9px]">
+                  <div className="text-slate-700 dark:text-sky-300 font-mono text-[9px]">
                     https://eservices.exams-council.org.zm
                   </div>
-                  <div className="text-emerald-800/80 dark:text-emerald-300/80 text-[9px] max-w-xs">
+                  <div className="text-slate-700 dark:text-white text-[9px] max-w-xs">
                     Official cryptographic seal generated by the Examinations Council of Zambia.
                   </div>
                 </div>
@@ -673,14 +657,14 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
 
               {/* Digital Signature & Seal */}
               <div className="text-center sm:text-right space-y-1">
-                <div className="font-serif italic font-bold text-emerald-900 dark:text-amber-300 text-sm">
+                <div className="font-serif italic font-bold text-slate-900 dark:text-amber-300 text-sm">
                   {currentStatement.digitalSignature.signatory}
                 </div>
-                <div className="text-[10px] font-bold text-emerald-950 dark:text-emerald-100">
+                <div className="text-[10px] font-bold text-slate-900 dark:text-white">
                   {currentStatement.digitalSignature.title}
                 </div>
-                <div className="inline-flex items-center gap-1 text-[9px] font-mono text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                <div className="inline-flex items-center gap-1 text-[9px] font-mono text-slate-700 dark:text-sky-300 bg-slate-200/80 dark:bg-slate-800/65 px-2 py-0.5 rounded">
+                  <ShieldCheck className="w-3 h-3 text-sky-700" />
                   <span>{currentStatement.digitalSignature.hash}</span>
                 </div>
               </div>
@@ -688,7 +672,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
             </div>
 
             {/* Legal Warning Notice */}
-            <div className="mt-5 text-[9px] text-center text-emerald-800/70 dark:text-emerald-400/70 border-t border-emerald-200 dark:border-emerald-800 pt-3">
+            <div className="mt-5 text-[9px] text-center text-slate-700 dark:text-white border-t border-slate-300/80 dark:border-white/15 pt-3">
               This statement is issued as an interim provisional record of results. Any alteration, erasure, or unauthorized tampering renders this document immediately null and void. Official certificates are issued under the Examinations Council of Zambia Act Chapter 137.
             </div>
 
@@ -699,33 +683,33 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
 
       {/* ECZ Legitimacy & Verification Explainer Modal */}
       {showVerificationModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-emerald-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-emerald-950 rounded-3xl border border-emerald-300 dark:border-emerald-700 shadow-2xl max-w-md w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="glass-modal rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4">
             
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-300/80 dark:border-white/15">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="font-black text-base text-emerald-950 dark:text-emerald-50">
+                <ShieldCheck className="w-5 h-5 text-sky-700 dark:text-sky-300" />
+                <h3 className="font-black text-base text-slate-900 dark:text-white">
                   ECZ Electronic Verification Standard
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowVerificationModal(false)}
-                className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-800 dark:text-emerald-200"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-700 dark:text-white"
               >
                 &times;
               </button>
             </div>
 
-            <div className="text-xs space-y-3 text-emerald-900 dark:text-emerald-200">
+            <div className="text-xs space-y-3 text-slate-900 dark:text-white">
               <p>
                 The Statements of Results generated through this portal conform to the official standards of the <strong>Examinations Council of Zambia (ECZ)</strong> for secondary education institutions in Zambia.
               </p>
               
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 space-y-1">
-                <div className="font-bold text-emerald-950 dark:text-emerald-100">Verification Steps:</div>
-                <ul className="list-disc list-inside space-y-0.5 text-[11px] text-emerald-800/90 dark:text-emerald-300/90">
+              <div className="p-3 rounded-xl bg-white/50 dark:bg-white/10 backdrop-blur-md border border-slate-300/80 dark:border-white/15 space-y-1">
+                <div className="font-bold text-slate-900 dark:text-white">Verification Steps:</div>
+                <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-700 dark:text-white">
                   <li>Scan the embedded QR code with any camera or smartphone</li>
                   <li>Check that the Candidate Name matches the ECZ Registration Roll</li>
                   <li>Verify the 6-subject aggregate points against the grade threshold</li>
@@ -733,7 +717,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
                 </ul>
               </div>
 
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+              <p className="text-[11px] text-slate-700 dark:text-sky-300">
                 Tertiary institutions, colleges, employers, and scholarship boards can accept this official e-Statement for provisional placement.
               </p>
             </div>
@@ -741,7 +725,7 @@ export const EczPortalView: React.FC<EczPortalViewProps> = ({
             <button
               type="button"
               onClick={() => setShowVerificationModal(false)}
-              className="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs"
+              className="w-full py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs"
             >
               Close Verification Guide
             </button>

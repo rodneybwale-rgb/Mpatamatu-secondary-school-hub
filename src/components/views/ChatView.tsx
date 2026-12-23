@@ -29,7 +29,6 @@ import {
   ChatFilterType,
   CHAT_QUICK_EMOJIS,
   CHAT_REACTION_EMOJIS,
-  SAMPLE_ACADEMIC_ATTACHMENTS,
   resolveChatSenderAvatar,
   filterChatGroups,
   selectChatChannel,
@@ -48,7 +47,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onSendMessage,
 }) => {
   const actorId = currentUser?.id || 'curr_user';
-  const activeUserName = currentUser?.name || 'Natasha Musonda';
+  const activeUserName = currentUser?.name || 'Member';
   const activeUserRole = currentUser?.role || 'student';
   const activeUserAvatar =
     currentUser?.avatar || buildInitialsAvatarDataUrl(activeUserName, activeUserRole);
@@ -56,7 +55,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [chatGroups, setChatGroups] = useState<ChatGroup[]>(INITIAL_CHAT_GROUPS);
   const [messagesByGroup, setMessagesByGroup] =
     useState<Record<string, ChatMessage[]>>(INITIAL_CHAT_MESSAGES);
-  const [activeGroupId, setActiveGroupId] = useState<string>(INITIAL_CHAT_GROUPS[0].id);
+  const [activeGroupId, setActiveGroupId] = useState<string>(INITIAL_CHAT_GROUPS[0]?.id || '');
   const [mobileShowThread, setMobileShowThread] = useState<boolean>(false);
 
   const [inputText, setInputText] = useState('');
@@ -84,16 +83,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const streamContainerRef = useRef<HTMLDivElement>(null);
   const streamEndRef = useRef<HTMLDivElement>(null);
   const prevThreadStateRef = useRef<{ groupId: string; count: number }>({
-    groupId: INITIAL_CHAT_GROUPS[0].id,
-    count: (INITIAL_CHAT_MESSAGES[INITIAL_CHAT_GROUPS[0].id] || []).length,
+    groupId: INITIAL_CHAT_GROUPS[0]?.id || '',
+    count: INITIAL_CHAT_GROUPS[0] ? (INITIAL_CHAT_MESSAGES[INITIAL_CHAT_GROUPS[0].id] || []).length : 0,
   });
 
   const activeGroup =
-    chatGroups.find((g) => g.id === activeGroupId) || chatGroups[0];
-  const activeMessages = messagesByGroup[activeGroup.id] || [];
+    chatGroups.find((g) => g.id === activeGroupId) || chatGroups[0] || null;
+  const activeMessages = activeGroup ? (messagesByGroup[activeGroup.id] || []) : [];
   const filteredGroups = filterChatGroups(chatGroups, filterType, searchQuery);
 
   useEffect(() => {
+    if (!activeGroup) return;
     const prev = prevThreadStateRef.current;
     const container = streamContainerRef.current;
     if (prev.groupId !== activeGroup.id) {
@@ -107,7 +107,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       groupId: activeGroup.id,
       count: activeMessages.length,
     };
-  }, [activeGroup.id, activeMessages.length]);
+  }, [activeGroup?.id, activeMessages.length]);
 
   const handleSelectGroup = (groupId: string) => {
     const result = selectChatChannel(chatGroups, groupId);
@@ -122,6 +122,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activeGroup) return;
     const trimmed = inputText.trim();
     if (!trimmed && !pendingAttachment) return;
 
@@ -169,19 +170,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   const handleReactionToggle = (messageId: string, emoji: string) => {
+    if (!activeGroup) return;
     setMessagesByGroup((prev) =>
       toggleChatMessageReaction(prev, activeGroup.id, messageId, emoji, actorId)
     );
-  };
-
-  const handleSelectSampleAttachment = (
-    sample: (typeof SAMPLE_ACADEMIC_ATTACHMENTS)[number]
-  ) => {
-    setPendingAttachment(sample.attachment);
-    if (!inputText.trim()) {
-      setInputText(sample.defaultText);
-    }
-    setShowAttachMenu(false);
   };
 
   const handleLocalFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -224,29 +216,29 @@ export const ChatView: React.FC<ChatViewProps> = ({
   return (
     <section
       aria-label="Mpatamatu Campus Chat"
-      className="bg-white dark:bg-[#0B1A14] rounded-2xl border border-slate-200/90 dark:border-emerald-900/70 shadow-xs overflow-hidden flex flex-col md:flex-row h-[78vh] min-h-[560px] max-h-[820px]"
+      className="glass-panel rounded-3xl overflow-hidden flex flex-col md:flex-row h-[76vh] min-h-[520px] max-h-[820px]"
     >
       {/* Left Sidebar: Campus Channel Directory */}
       <aside
         aria-label="Campus chat channels"
-        className={`w-full md:w-80 lg:w-96 border-b md:border-b-0 md:border-r border-slate-200 dark:border-emerald-900/70 flex-col bg-slate-50/70 dark:bg-[#081510] min-h-0 flex-1 md:flex-none ${
+        className={`w-full md:w-80 lg:w-96 border-b md:border-b-0 md:border-r border-slate-200/70 dark:border-white/15 flex-col bg-white/40 dark:bg-slate-900/35 min-h-0 flex-1 md:flex-none ${
           mobileShowThread ? 'hidden md:flex' : 'flex'
         }`}
       >
         {/* Directory Brand Bar */}
-        <div className="p-3.5 bg-[#062E23] text-white flex items-center justify-between gap-2 shrink-0">
+        <div className="p-3.5 glass-emerald-hero text-white flex items-center justify-between gap-2 shrink-0 border-x-0 border-t-0 rounded-none">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={activeUserAvatar}
               alt={activeUserName}
               referrerPolicy="no-referrer"
-              className="w-9 h-9 rounded-full object-cover ring-2 ring-amber-400/80 bg-emerald-900 flex-shrink-0"
+              className="w-9 h-9 rounded-full object-cover ring-2 ring-amber-400/80 bg-slate-900 flex-shrink-0"
             />
             <div className="min-w-0">
               <h2 className="font-display font-bold text-sm leading-tight truncate">
                 Mpatamatu Campus Chat
               </h2>
-              <p className="text-[11px] text-emerald-200 truncate">
+              <p className="text-[11px] text-slate-100 truncate">
                 {activeUserName} · Official Forums
               </p>
             </div>
@@ -256,7 +248,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             type="button"
             onClick={() => setShowCreateGcModal(true)}
             data-testid="chat-new-channel-btn"
-            className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+            className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             <span>New Channel</span>
@@ -264,23 +256,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </div>
 
         {/* Search & Channel Category Filters */}
-        <div className="p-3 border-b border-slate-200 dark:border-emerald-800/80 space-y-2.5 bg-white dark:bg-emerald-950 shrink-0">
+        <div className="p-3 border-b border-slate-200/70 dark:border-white/15 space-y-2.5 bg-white/45 dark:bg-slate-900/65 shrink-0">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search clubs, grades, or faculty..."
               aria-label="Search chat channels"
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-emerald-700 bg-slate-50 dark:bg-emerald-900/40 text-slate-900 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/15 bg-white/55 dark:bg-white/10 backdrop-blur-md text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
           </div>
 
           <div
             role="tablist"
             aria-label="Filter chat channels"
-            className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-emerald-900/50 overflow-x-auto no-scrollbar"
+            className="flex items-center gap-1 p-1 rounded-xl bg-white/50 dark:bg-white/10 backdrop-blur-md overflow-x-auto no-scrollbar"
           >
             {[
               { id: 'all' as ChatFilterType, label: 'All' },
@@ -296,8 +288,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 onClick={() => setFilterType(tab.id)}
                 className={`flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
                   filterType === tab.id
-                    ? 'bg-white dark:bg-emerald-800 text-emerald-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-emerald-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-white hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -307,14 +299,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </div>
 
         {/* Semantic Channel Button List */}
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200/80 dark:divide-emerald-800/60">
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200/80 dark:divide-white/10">
           {filteredGroups.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500 dark:text-emerald-300/70">
-              No channels match "{searchQuery}". Clear search or create a new channel.
+            <div className="p-6 text-center text-xs text-slate-500 dark:text-white">
+              {chatGroups.length === 0
+                ? 'No channels created yet. Click New Channel to start a discussion.'
+                : `No channels match "${searchQuery}". Clear search or create a new channel.`}
             </div>
           ) : (
             filteredGroups.map((group) => {
-              const isSelected = group.id === activeGroup.id;
+              const isSelected = activeGroup ? group.id === activeGroup.id : false;
               return (
                 <button
                   key={group.id}
@@ -322,10 +316,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   data-testid={`chat-channel-${group.id}`}
                   aria-current={isSelected ? 'true' : undefined}
                   onClick={() => handleSelectGroup(group.id)}
-                  className={`w-full text-left p-3.5 flex items-center gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${
+                  className={`w-full text-left p-3.5 flex items-center gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${
                     isSelected
-                      ? 'bg-emerald-50 dark:bg-emerald-900/70'
-                      : 'hover:bg-white dark:hover:bg-emerald-900/30'
+                      ? 'bg-white/50 dark:bg-white/10 backdrop-blur-md'
+                      : 'hover:bg-white dark:hover:bg-white/10'
                   }`}
                 >
                   <img
@@ -337,24 +331,24 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-extrabold text-slate-950 dark:text-emerald-50 truncate">
+                      <span className="text-xs sm:text-sm font-extrabold text-slate-950 dark:text-white truncate">
                         {group.name}
                       </span>
-                      <span className="text-[10px] text-slate-500 dark:text-emerald-400 font-semibold tabular-nums shrink-0">
+                      <span className="text-[10px] text-slate-500 dark:text-sky-300 font-semibold tabular-nums shrink-0">
                         {group.lastMessageTime || ''}
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600 dark:text-emerald-300/80 truncate mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-white truncate mt-0.5">
                       {group.lastMessage || group.description}
                     </p>
 
                     <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px]">
-                      <span className="text-slate-500 dark:text-emerald-400 font-medium truncate">
+                      <span className="text-slate-500 dark:text-sky-300 font-medium truncate">
                         {group.badge || 'Forum'} · {group.membersCount} members
                       </span>
                       {group.unreadCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-black tabular-nums shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-full bg-sky-700 text-white text-[10px] font-black tabular-nums shrink-0">
                           {group.unreadCount}
                         </span>
                       )}
@@ -370,18 +364,42 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Right Pane: Active Channel Thread */}
       <div
         data-testid="chat-thread-pane"
-        className={`flex-1 min-w-0 min-h-0 flex-col bg-slate-100/70 dark:bg-emerald-950/95 relative ${
+        className={`flex-1 min-w-0 min-h-0 flex-col bg-white/25 dark:bg-slate-900/65 relative ${
           mobileShowThread ? 'flex' : 'hidden md:flex'
         }`}
       >
+        {!activeGroup ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-slate-200/80 dark:bg-slate-800/65 text-slate-700 dark:text-amber-300 flex items-center justify-center">
+              <MessageSquare className="w-8 h-8" />
+            </div>
+            <div className="space-y-1 max-w-sm">
+              <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white">
+                No active channel selected
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-white">
+                Create a club, PTA, or subject discussion channel to start collaborating with students and staff.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCreateGcModal(true)}
+              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <PlusCircle className="w-4 h-4 text-amber-300" />
+              <span>Create First Channel</span>
+            </button>
+          </div>
+        ) : (
+          <>
         {/* Active Thread Header */}
-        <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-emerald-900 border-b border-slate-200 dark:border-emerald-800 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white/65 dark:bg-slate-900/65 backdrop-blur-md border-b border-slate-200/70 dark:border-white/15 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileShowThread(false)}
               aria-label="Back to channels list"
-              className="md:hidden p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-100 dark:bg-emerald-800 text-slate-800 dark:text-emerald-100 text-xs font-bold inline-flex items-center gap-1 shrink-0"
+              className="md:hidden p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-white/55 dark:bg-white/15 backdrop-blur-md text-slate-800 dark:text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="sr-only sm:not-sr-only">Channels</span>
@@ -400,7 +418,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 {activeGroup.name}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-emerald-200 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-white truncate">
                 {activeGroup.badge || 'Official Forum'} · {activeGroup.membersCount} participants
               </p>
             </div>
@@ -412,7 +430,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               onClick={() => setActiveCallSession('audio')}
               title="Start Audio Study Briefing"
               aria-label="Start audio briefing"
-              className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-emerald-700 text-slate-700 dark:text-emerald-100 hover:bg-slate-100 dark:hover:bg-emerald-800 transition-colors"
+              className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
             >
               <Phone className="w-4 h-4" />
             </button>
@@ -421,7 +439,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               onClick={() => setActiveCallSession('video')}
               title="Start Video Study Room"
               aria-label="Start video briefing"
-              className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-emerald-700 text-slate-700 dark:text-emerald-100 hover:bg-slate-100 dark:hover:bg-emerald-800 transition-colors"
+              className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
             >
               <Video className="w-4 h-4" />
             </button>
@@ -433,8 +451,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               aria-label="Toggle channel info"
               className={`p-1.5 sm:px-2.5 sm:py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1 transition-colors ${
                 showChannelInfo
-                  ? 'bg-emerald-800 border-emerald-800 text-white'
-                  : 'border-slate-200 dark:border-emerald-700 text-slate-700 dark:text-emerald-100 hover:bg-slate-100 dark:hover:bg-emerald-800'
+                  ? 'bg-slate-800 border-sky-800 text-white'
+                  : 'border-slate-200 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
               }`}
             >
               <Info className="w-4 h-4" />
@@ -465,7 +483,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
         {/* Active Briefing Banner if Launched */}
         {activeCallSession && (
-          <div className="px-4 py-2.5 bg-emerald-800 text-white flex items-center justify-between gap-3 text-xs shrink-0">
+          <div className="px-4 py-2.5 bg-slate-800 text-white flex items-center justify-between gap-3 text-xs shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {activeCallSession === 'video' ? (
                 <Video className="w-4 h-4 text-amber-300 shrink-0" />
@@ -493,14 +511,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
             className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 space-y-4"
           >
             <div className="flex items-center justify-center">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-emerald-300/80">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-white">
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-700 dark:text-sky-300" />
                 <span>Moderated under Mpatamatu Secondary School Conduct Policy</span>
               </div>
             </div>
 
             {activeMessages.length === 0 ? (
-              <div className="text-center py-12 text-xs text-slate-500 dark:text-emerald-300/70">
+              <div className="text-center py-12 text-xs text-slate-500 dark:text-white">
                 No messages posted yet in {activeGroup.name}. Start the discussion below.
               </div>
             ) : (
@@ -526,7 +544,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       src={senderAvatar}
                       alt={msg.senderName}
                       referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-300 dark:ring-emerald-700 flex-shrink-0 mt-0.5"
+                      className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-300 dark:ring-sky-400/40 flex-shrink-0 mt-0.5"
                     />
 
                     <div
@@ -535,32 +553,32 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2 text-[11px] mb-1 px-1">
-                        <span className="font-extrabold text-slate-900 dark:text-emerald-100">
+                        <span className="font-extrabold text-slate-900 dark:text-white">
                           {isMe ? `${msg.senderName} (You)` : msg.senderName}
                         </span>
-                        <span className="text-slate-400 dark:text-emerald-400">·</span>
-                        <span className="capitalize font-semibold text-emerald-700 dark:text-amber-300">
+                        <span className="text-slate-600 dark:text-sky-300">·</span>
+                        <span className="capitalize font-semibold text-slate-700 dark:text-amber-300">
                           {msg.senderRole}
                         </span>
-                        <span className="text-slate-400 dark:text-emerald-400">·</span>
-                        <span className="text-slate-500 dark:text-emerald-400 tabular-nums">
+                        <span className="text-slate-600 dark:text-sky-300">·</span>
+                        <span className="text-slate-500 dark:text-sky-300 tabular-nums">
                           {msg.timestamp}
                         </span>
                       </div>
 
                       <div
-                        className={`p-3.5 rounded-2xl text-xs sm:text-sm shadow-xs border ${
+                        className={`p-3.5 rounded-2xl text-xs sm:text-sm border ${
                           isMe
-                            ? 'bg-emerald-800 border-emerald-800 text-white rounded-tr-sm'
-                            : 'bg-white dark:bg-emerald-900 border-slate-200 dark:border-emerald-800 text-slate-900 dark:text-emerald-50 rounded-tl-sm'
+                            ? 'bg-slate-900/90 border-sky-600/80 text-white rounded-tr-sm shadow-sm'
+                            : 'glass-panel text-slate-900 dark:text-white rounded-tl-sm'
                         }`}
                       >
                         {msg.replyTo && (
                           <div
                             className={`mb-2 p-2 rounded-xl text-[11px] border ${
                               isMe
-                                ? 'bg-emerald-900/70 border-emerald-700 text-emerald-100'
-                                : 'bg-slate-50 dark:bg-emerald-950/60 border-slate-200 dark:border-emerald-800 text-slate-600 dark:text-emerald-200'
+                                ? 'bg-slate-900/70 border-sky-600 text-slate-100'
+                                : 'bg-white/55 dark:bg-white/10 backdrop-blur-md border-slate-200 dark:border-white/15 text-slate-600 dark:text-white'
                             }`}
                           >
                             <div className="font-bold">Replying to {msg.replyTo.senderName}</div>
@@ -574,8 +592,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             onClick={() => setPreviewAttachment(msg.attachment!)}
                             className={`w-full mb-2.5 p-2.5 rounded-xl border flex items-center gap-2.5 text-left transition-colors ${
                               isMe
-                                ? 'bg-emerald-900/60 border-emerald-700 hover:bg-emerald-900 text-white'
-                                : 'bg-slate-50 dark:bg-emerald-950/60 border-slate-200 dark:border-emerald-800 hover:bg-slate-100 text-slate-900 dark:text-emerald-50'
+                                ? 'bg-slate-900/60 border-sky-600 hover:bg-slate-900 text-white'
+                                : 'bg-white/55 dark:bg-white/10 backdrop-blur-md border-slate-200 dark:border-white/15 hover:bg-slate-100 text-slate-900 dark:text-white'
                             }`}
                           >
                             {msg.attachment.type === 'pdf' ? (
@@ -597,7 +615,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
 
                         {isMe && (
-                          <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-emerald-200">
+                          <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-slate-100">
                             <CheckCheck className="w-3.5 h-3.5 text-amber-300" />
                             <span>Delivered</span>
                           </div>
@@ -615,8 +633,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                               onClick={() => handleReactionToggle(msg.id, emoji)}
                               className={`px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors ${
                                 iReacted
-                                  ? 'bg-emerald-100 dark:bg-emerald-800 border-emerald-400 text-emerald-900 dark:text-white'
-                                  : 'bg-white dark:bg-emerald-900/60 border-slate-200 dark:border-emerald-800 text-slate-700 dark:text-emerald-200'
+                                  ? 'bg-white/70 dark:bg-white/15 backdrop-blur-md border-sky-400 text-slate-900 dark:text-white'
+                                  : 'bg-white/65 dark:bg-slate-900/50 backdrop-blur-md border-slate-200 dark:border-white/15 text-slate-700 dark:text-white'
                               }`}
                             >
                               {emoji} {actors.length}
@@ -631,7 +649,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                               type="button"
                               onClick={() => handleReactionToggle(msg.id, emoji)}
                               aria-label={`React ${emoji} to ${msg.senderName}'s message`}
-                              className="px-1.5 py-0.5 rounded-md bg-white dark:bg-emerald-900 border border-slate-200 dark:border-emerald-800 text-[11px] hover:bg-slate-50"
+                              className="px-1.5 py-0.5 rounded-md bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-50"
                             >
                               {emoji}
                             </button>
@@ -640,7 +658,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             type="button"
                             onClick={() => setReplyingTo(msg)}
                             aria-label={`Reply to ${msg.senderName}`}
-                            className="px-2 py-0.5 rounded-md bg-white dark:bg-emerald-900 border border-slate-200 dark:border-emerald-800 text-[11px] font-semibold text-slate-600 dark:text-emerald-200 hover:text-emerald-900 inline-flex items-center gap-1"
+                            className="px-2 py-0.5 rounded-md bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border border-slate-200 dark:border-white/15 text-[11px] font-semibold text-slate-600 dark:text-white hover:text-slate-900 inline-flex items-center gap-1"
                           >
                             <Reply className="w-3 h-3" />
                             <span>Reply</span>
@@ -657,16 +675,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
           {/* Slide-in Channel Info & Guidelines Panel */}
           {showChannelInfo && (
-            <div className="w-72 border-l border-slate-200 dark:border-emerald-800 bg-white dark:bg-emerald-900/95 p-4 overflow-y-auto space-y-4 shrink-0 hidden lg:block">
+            <div className="w-72 border-l border-slate-200 dark:border-white/15 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md/95 p-4 overflow-y-auto space-y-4 shrink-0 hidden lg:block">
               <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-xs uppercase tracking-wide text-slate-500 dark:text-emerald-300">
+                <h4 className="font-extrabold text-xs uppercase tracking-wide text-slate-500 dark:text-white">
                   Channel Details
                 </h4>
                 <button
                   type="button"
                   onClick={() => setShowChannelInfo(false)}
                   aria-label="Close channel info"
-                  className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-emerald-200 dark:hover:bg-emerald-800"
+                  className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -682,21 +700,21 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   <div className="text-sm font-extrabold text-slate-950 dark:text-white">
                     {activeGroup.name}
                   </div>
-                  <div className="text-xs text-emerald-700 dark:text-amber-300 font-semibold">
+                  <div className="text-xs text-slate-700 dark:text-amber-300 font-semibold">
                     {activeGroup.membersCount} Active Participants
                   </div>
                 </div>
               </div>
 
-              <p className="text-xs text-slate-600 dark:text-emerald-200 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-white leading-relaxed">
                 {activeGroup.description}
               </p>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-emerald-800 space-y-2">
+              <div className="pt-3 border-t border-slate-200 dark:border-white/15 space-y-2">
                 <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                   Community Standards
                 </div>
-                <ul className="space-y-1.5 text-[11px] text-slate-600 dark:text-emerald-200 leading-relaxed">
+                <ul className="space-y-1.5 text-[11px] text-slate-600 dark:text-white leading-relaxed">
                   <li>01. Keep messages focused on coursework, club schedules, and school updates.</li>
                   <li>02. Credit faculty study notes accurately when sharing PDFs.</li>
                   <li>03. Report login or technical issues to Rodney Bwale (ICT Admin).</li>
@@ -708,27 +726,27 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
         {/* Channel Info Compact Overlay for Mobile/Tablet */}
         {showChannelInfo && (
-          <div className="lg:hidden px-4 py-3 bg-white dark:bg-emerald-900 border-t border-slate-200 dark:border-emerald-800 text-xs space-y-1.5 shrink-0">
+          <div className="lg:hidden px-4 py-3 bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border-t border-slate-200 dark:border-white/15 text-xs space-y-1.5 shrink-0">
             <div className="flex items-center justify-between font-extrabold text-slate-950 dark:text-white">
               <span>About {activeGroup.name}</span>
               <button
                 type="button"
                 onClick={() => setShowChannelInfo(false)}
-                className="text-slate-500 hover:text-slate-900 dark:text-emerald-200"
+                className="text-slate-500 hover:text-slate-900 dark:text-white"
               >
                 Close
               </button>
             </div>
-            <p className="text-slate-600 dark:text-emerald-200">{activeGroup.description}</p>
+            <p className="text-slate-600 dark:text-white">{activeGroup.description}</p>
           </div>
         )}
 
         {/* Composer Bar with Reply/Attachment Preview & Popovers */}
-        <div className="relative bg-white dark:bg-emerald-900 border-t border-slate-200 dark:border-emerald-800 shrink-0">
+        <div className="relative bg-white/65 dark:bg-slate-900/65 backdrop-blur-md border-t border-slate-200/70 dark:border-white/15 shrink-0">
           {showEmojiPicker && (
-            <div className="px-4 py-2 border-b border-slate-200 dark:border-emerald-800 bg-slate-50 dark:bg-emerald-950 flex items-center justify-between gap-2">
+            <div className="px-4 py-2 border-b border-slate-200 dark:border-white/15 bg-white/55 dark:bg-white/10 backdrop-blur-md flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-emerald-300 mr-1">
+                <span className="text-[11px] font-bold text-slate-500 dark:text-white mr-1">
                   Quick Insert:
                 </span>
                 {CHAT_QUICK_EMOJIS.map((emoji) => (
@@ -736,7 +754,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     key={emoji}
                     type="button"
                     onClick={() => setInputText((prev) => `${prev}${prev ? ' ' : ''}${emoji}`)}
-                    className="px-2 py-1 rounded-lg bg-white dark:bg-emerald-900 border border-slate-200 dark:border-emerald-700 text-sm hover:bg-emerald-50"
+                    className="px-2 py-1 rounded-lg bg-white/65 dark:bg-slate-900/55 backdrop-blur-md border border-slate-200 dark:border-white/15 text-sm hover:bg-slate-100"
                   >
                     {emoji}
                   </button>
@@ -746,7 +764,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 type="button"
                 onClick={() => setShowEmojiPicker(false)}
                 aria-label="Close emoji picker"
-                className="p-1 text-slate-500 hover:text-slate-800 dark:text-emerald-200"
+                className="p-1 text-slate-500 hover:text-slate-800 dark:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -754,30 +772,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
 
           {showAttachMenu && (
-            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-emerald-800 bg-slate-50 dark:bg-emerald-950 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-emerald-200">
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-white/15 bg-white/55 dark:bg-white/10 backdrop-blur-md space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-white">
                 <span>Attach Study Worksheet or File</span>
                 <button
                   type="button"
                   onClick={() => setShowAttachMenu(false)}
                   aria-label="Close attachment menu"
-                  className="p-0.5 text-slate-500 hover:text-slate-800 dark:text-emerald-200"
+                  className="p-0.5 text-slate-500 hover:text-slate-800 dark:text-white"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {SAMPLE_ACADEMIC_ATTACHMENTS.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    onClick={() => handleSelectSampleAttachment(sample)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-emerald-900 border border-slate-200 dark:border-emerald-700 text-[11px] font-bold text-slate-800 dark:text-emerald-100 hover:border-emerald-500 inline-flex items-center gap-1.5"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-emerald-700 dark:text-amber-300" />
-                    <span>{sample.label}</span>
-                  </button>
-                ))}
 
                 <input
                   ref={fileInputRef}
@@ -789,7 +796,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-bold inline-flex items-center gap-1.5"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5 text-amber-300" />
                   <span>Choose Device File</span>
@@ -799,11 +806,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
 
           {(replyingTo || pendingAttachment) && (
-            <div className="px-4 py-2 border-b border-slate-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="px-4 py-2 border-b border-slate-200 dark:border-white/15 bg-slate-100/80 dark:bg-slate-900/65 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-3 min-w-0">
                 {replyingTo && (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-900 dark:text-emerald-100 truncate">
-                    <Reply className="w-3.5 h-3.5 text-emerald-700 dark:text-amber-300" />
+                  <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-white truncate">
+                    <Reply className="w-3.5 h-3.5 text-slate-700 dark:text-amber-300" />
                     <span>
                       Replying to <strong>{replyingTo.senderName}</strong>
                     </span>
@@ -811,14 +818,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       type="button"
                       onClick={() => setReplyingTo(null)}
                       aria-label="Cancel reply"
-                      className="text-slate-500 hover:text-slate-900 dark:text-emerald-300"
+                      className="text-slate-500 hover:text-slate-900 dark:text-white"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </span>
                 )}
                 {pendingAttachment && (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-900 dark:text-emerald-100">
+                  <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-white">
                     <Paperclip className="w-3.5 h-3.5 text-amber-600" />
                     <span className="font-bold">{pendingAttachment.name}</span>
                     <span className="opacity-70">({pendingAttachment.size})</span>
@@ -826,7 +833,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       type="button"
                       onClick={() => setPendingAttachment(null)}
                       aria-label="Remove attachment"
-                      className="text-slate-500 hover:text-slate-900 dark:text-emerald-300"
+                      className="text-slate-500 hover:text-slate-900 dark:text-white"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -841,7 +848,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               src={activeUserAvatar}
               alt={activeUserName}
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-full object-cover ring-1 ring-emerald-500/40 flex-shrink-0 hidden sm:block"
+              className="w-8 h-8 rounded-full object-cover ring-1 ring-sky-500/40 flex-shrink-0 hidden sm:block"
             />
             <button
               type="button"
@@ -853,8 +860,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               aria-label="Insert emoji"
               className={`p-2 rounded-xl transition-colors ${
                 showEmojiPicker
-                  ? 'bg-emerald-100 dark:bg-emerald-800 text-emerald-900 dark:text-white'
-                  : 'text-slate-600 dark:text-emerald-200 hover:bg-slate-100 dark:hover:bg-emerald-800'
+                  ? 'bg-white/70 dark:bg-white/15 backdrop-blur-md text-slate-900 dark:text-white'
+                  : 'text-slate-600 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
               }`}
               title="Insert Emoji"
             >
@@ -871,8 +878,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               aria-label="Attach worksheet or file"
               className={`p-2 rounded-xl transition-colors ${
                 showAttachMenu
-                  ? 'bg-emerald-100 dark:bg-emerald-800 text-emerald-900 dark:text-white'
-                  : 'text-slate-600 dark:text-emerald-200 hover:bg-slate-100 dark:hover:bg-emerald-800'
+                  ? 'bg-white/70 dark:bg-white/15 backdrop-blur-md text-slate-900 dark:text-white'
+                  : 'text-slate-600 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10'
               }`}
               title="Attach Worksheet or File"
             >
@@ -885,13 +892,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
               onChange={(e) => setInputText(e.target.value)}
               placeholder={`Message ${activeGroup.name}...`}
               aria-label={`Message ${activeGroup.name}`}
-              className="flex-1 min-w-0 px-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-emerald-700 bg-slate-50 dark:bg-emerald-950/60 text-slate-900 dark:text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="flex-1 min-w-0 px-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-white/15 bg-white/55 dark:bg-white/10 backdrop-blur-md text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
 
             <button
               type="submit"
               disabled={!inputText.trim() && !pendingAttachment}
-              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 disabled:opacity-45 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shrink-0"
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-45 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shrink-0"
               aria-label="Send message"
             >
               <Send className="w-4 h-4" />
@@ -899,13 +906,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </button>
           </form>
         </div>
+          </>
+        )}
       </div>
 
       {/* Attachment Quick Preview Modal */}
       {previewAttachment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-emerald-950/70 backdrop-blur-xs">
-          <div className="bg-white dark:bg-emerald-950 rounded-2xl border border-slate-200 dark:border-emerald-800 shadow-2xl max-w-md w-full p-5 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-emerald-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
+          <div className="glass-modal rounded-3xl max-w-md w-full p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/15">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
                 <h4 className="font-extrabold text-sm text-slate-950 dark:text-white truncate">
@@ -916,22 +925,24 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 type="button"
                 onClick={() => setPreviewAttachment(null)}
                 aria-label="Close attachment preview"
-                className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-emerald-200"
+                className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-emerald-900/40 border border-slate-200 dark:border-emerald-800 text-xs text-slate-700 dark:text-emerald-100 space-y-2">
+            <div className="p-4 rounded-xl bg-white/55 dark:bg-white/10 backdrop-blur-md border border-slate-200 dark:border-white/15 text-xs text-slate-700 dark:text-white space-y-2">
               <div>
                 <strong>File Type:</strong> {previewAttachment.type.toUpperCase()} Resource
               </div>
               <div>
                 <strong>File Size:</strong> {previewAttachment.size}
               </div>
-              <div>
-                <strong>Channel:</strong> {activeGroup.name}
-              </div>
-              <p className="text-slate-500 dark:text-emerald-300 pt-1">
+              {activeGroup && (
+                <div>
+                  <strong>Channel:</strong> {activeGroup.name}
+                </div>
+              )}
+              <p className="text-slate-500 dark:text-white pt-1">
                 Verified for offline Mpatamatu student revision. You can also access full PDFs in the Digital Library tab.
               </p>
             </div>
@@ -939,7 +950,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <button
                 type="button"
                 onClick={() => setPreviewAttachment(null)}
-                className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold"
               >
                 Done
               </button>
@@ -950,18 +961,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* Modal: Create New Channel */}
       {showCreateGcModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-emerald-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-emerald-950 rounded-2xl shadow-2xl border border-slate-200 dark:border-emerald-800 max-w-md w-full p-5 sm:p-6 overflow-hidden">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-emerald-800">
-              <h3 className="text-base font-extrabold text-slate-950 dark:text-emerald-50 flex items-center gap-2">
-                <Users className="w-5 h-5 text-emerald-700 dark:text-amber-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-md">
+          <div className="glass-modal rounded-3xl max-w-md w-full p-5 sm:p-6 overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/15">
+              <h3 className="text-base font-extrabold text-slate-950 dark:text-white flex items-center gap-2">
+                <Users className="w-5 h-5 text-slate-700 dark:text-amber-400" />
                 <span>Create New Campus Channel</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowCreateGcModal(false)}
                 aria-label="Close modal"
-                className="p-1 text-slate-600 hover:bg-slate-100 dark:text-emerald-300 rounded-lg"
+                className="p-1 text-slate-600 hover:bg-slate-100 dark:text-white rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -969,58 +980,67 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
             <form onSubmit={handleCreateGcSubmit} className="mt-4 space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-900 dark:text-emerald-200 mb-1">
-                  Channel Name
+                <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1">
+                  Channel Name <span className="text-red-600 dark:text-red-400">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={newGcName}
                   onChange={(e) => setNewGcName(e.target.value)}
-                  placeholder="e.g. Mpatamatu Tigers Football or Grade 10 Math Study"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-slate-950 dark:text-emerald-100"
+                  placeholder="e.g. Grade 12 Science Study Group"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-white/15 bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-950 dark:text-white"
                 />
+                <span className="text-[10px] text-slate-600 dark:text-white mt-0.5 block">
+                  Use a clear name including grade, club, or department.
+                </span>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-900 dark:text-emerald-200 mb-1">
-                  Channel Category
+                <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1">
+                  Channel Category <span className="text-red-600 dark:text-red-400">*</span>
                 </label>
                 <select
                   value={newGcType}
                   onChange={(e) => setNewGcType(e.target.value as ChatGroup['type'])}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-slate-950 dark:text-emerald-100 font-medium"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-white/15 bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-950 dark:text-white font-medium"
                 >
                   <option value="club">Club Forum (JETS, Debate, Sports, ICT)</option>
                   <option value="pta_teacher">PTA &amp; Faculty Forum</option>
                   <option value="department">Academic Department Channel</option>
                 </select>
+                <span className="text-[10px] text-slate-600 dark:text-white mt-0.5 block">
+                  Determines which directory tab displays this channel.
+                </span>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-900 dark:text-emerald-200 mb-1">
-                  Purpose &amp; Guidelines
+                <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1">
+                  Purpose &amp; Guidelines <span className="font-semibold text-slate-700 dark:text-sky-300">(Optional)</span>
                 </label>
                 <textarea
                   rows={2}
                   value={newGcDesc}
                   onChange={(e) => setNewGcDesc(e.target.value)}
                   placeholder="Purpose of this channel, meeting schedules, and study topics..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-emerald-700 bg-white dark:bg-emerald-900/40 text-slate-950 dark:text-emerald-100"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-white/15 bg-white/65 dark:bg-slate-900/50 backdrop-blur-md text-slate-950 dark:text-white"
                 />
+                <span className="text-[10px] text-slate-600 dark:text-white mt-0.5 block">
+                  Briefly explain approved topics and respectful posting expectations.
+                </span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowCreateGcModal(false)}
-                  className="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-emerald-300 hover:underline"
+                  className="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-white hover:underline"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Create Channel</span>

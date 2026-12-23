@@ -46,10 +46,10 @@ export function getInitials(name: string): string {
 export function buildInitialsAvatarDataUrl(name: string, role: UserRole = 'student'): string {
   const initials = getInitials(name);
   const palette: Record<UserRole, { bg: string; fg: string; accent: string }> = {
-    student: { bg: '#065f46', fg: '#ffffff', accent: '#fbbf24' },
-    parent: { bg: '#581c87', fg: '#ffffff', accent: '#f59e0b' },
+    student: { bg: '#1d4ed8', fg: '#ffffff', accent: '#fbbf24' },
+    parent: { bg: '#4f46e5', fg: '#ffffff', accent: '#f59e0b' },
     teacher: { bg: '#1e3a8a', fg: '#ffffff', accent: '#38bdf8' },
-    admin: { bg: '#064e3b', fg: '#fef3c7', accent: '#f59e0b' },
+    admin: { bg: '#0f172a', fg: '#fef3c7', accent: '#f59e0b' },
   };
   const colors = palette[role] || palette.student;
 
@@ -232,26 +232,39 @@ export function ensureStudentRecordForUser(
   }
 
   const targetLevel = user.studentLevel || 'senior';
-  const template =
-    students.find((s) => s.level === targetLevel) || students[0];
-  if (!template) {
-    return { students, studentId: null };
-  }
-
   const newId = `std_user_${user.id}`;
   const year = new Date().getFullYear();
   const suffix = user.id.replace(/\D/g, '').slice(-4).padStart(4, '7');
   const gradeNum = user.grade || (targetLevel === 'junior' ? 9 : 12);
 
   const createdStudent: StudentRecord = {
-    ...template,
     id: newId,
     fullName: user.name,
+    gender: 'F',
+    dob: '',
     level: targetLevel,
     grade: gradeNum,
     stream: user.section || (targetLevel === 'junior' ? `${gradeNum}B` : `${gradeNum} Science A`),
     eczExamNumber: user.eczNumber || `${year}/${String(gradeNum).padStart(2, '0')}/${suffix}`,
+    parentName: '',
+    parentPhone: user.phone || '',
+    parentEmail: user.email || '',
     avatar: user.avatar,
+    grades: [],
+    attendanceRate: 0,
+    attendanceHistory: [],
+    clubs: [],
+    conduct: 'Good',
+    termFeesPaid: false,
+    balanceZMW: 0,
+    gamification: {
+      totalXp: 0,
+      level: 1,
+      title: 'Scholar Apprentice',
+      streakDays: 0,
+      assignmentsCompleted: 0,
+      badges: [],
+    },
   };
 
   return {

@@ -34,10 +34,8 @@ import {
   ConferenceBooking
 } from './types';
 import {
-  DEMO_USERS,
   generateAllStudents,
   INITIAL_PUSH_NOTIFICATIONS,
-  OFFICIAL_CONTACT
 } from './data/seedData';
 import { playNotificationSound } from './utils/audio';
 import { calculateXpFromGrade, calculateGamificationLevel } from './utils/gradeCalculations';
@@ -94,7 +92,7 @@ export default function App() {
   // Device view mode: 'responsive' | 'ios' | 'android'
   const [deviceView, setDeviceView] = useState<'responsive' | 'ios' | 'android'>('responsive');
 
-  // Offline simulation
+  // Offline mode toggle
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
 
   // Active navigation tab & directional transition state
@@ -118,10 +116,10 @@ export default function App() {
   // Custom created accounts (persisted in localStorage so uploaded PFPs survive reloads)
   const [customUsers, setCustomUsers] = useState<User[]>(readStoredCustomUsers);
 
-  // Current logged in user (Persisted or defaults to Natasha Musonda Grade 12 Senior Student)
+  // Current logged in user (persisted across reloads)
   const [currentUser, setCurrentUser] = useState<User | null>(readStoredCurrentUser);
 
-  // Scalable list of 520+ students hydrated with saved user PFPs
+  // Student roster hydrated strictly from real registered accounts (starts empty)
   const [students, setStudents] = useState<StudentRecord[]>(() =>
     applySavedUserAvatarsToStudents(
       generateAllStudents(),
@@ -142,7 +140,7 @@ export default function App() {
       const matched = ensureStudentRecordForUser(initialRoster, initialUser);
       if (matched.studentId) return matched.studentId;
     }
-    return 'std_senior_1';
+    return '';
   });
 
   // Push notifications state
@@ -156,7 +154,7 @@ export default function App() {
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState<boolean>(false);
 
   // Unread chat counter for badge
-  const [unreadChatCount, setUnreadChatCount] = useState<number>(3);
+  const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
 
   useEffect(() => {
     try {
@@ -189,8 +187,8 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  const activeStudent =
-    students.find((s) => s.id === activeStudentId) || students[0];
+  const activeStudent: StudentRecord | null =
+    students.find((s) => s.id === activeStudentId) || students[0] || null;
 
   // Helper to trigger real-time push notification with sound
   const triggerNotification = (notif: Omit<PushNotification, 'id' | 'timestamp' | 'read'>) => {
@@ -209,35 +207,6 @@ export default function App() {
     setTimeout(() => {
       setLatestToast((curr) => (curr?.id === newNotif.id ? null : curr));
     }, 6000);
-  };
-
-  // Quick push notification simulator
-  const handleSimulateNotification = (type?: 'grade' | 'attendance' | 'event') => {
-    if (type === 'grade') {
-      triggerNotification({
-        title: 'Real-time Grade Posted: Physics 5054',
-        body: `${activeStudent.fullName} received 89% (Distinction 1) in Term 3 Mid-term Physics. +250 XP earned!`,
-        type: 'grade',
-        linkAction: 'portal',
-        priority: 'high',
-      });
-    } else if (type === 'attendance') {
-      triggerNotification({
-        title: 'Morning Roll Call Confirmation',
-        body: `${activeStudent.fullName} (${activeStudent.stream}) marked Present at 07:15 AM today.`,
-        type: 'attendance',
-        linkAction: 'portal',
-        priority: 'normal',
-      });
-    } else {
-      triggerNotification({
-        title: 'ECZ Examination Alert: Mock Timetable',
-        body: 'Junior JSLE and Senior G12 Trial examinations commencement notice has been published.',
-        type: 'event',
-        linkAction: 'calendar',
-        priority: 'high',
-      });
-    }
   };
 
   // Grade update handler
@@ -286,9 +255,10 @@ export default function App() {
       })
     );
 
+    const targetNameForNotif = students.find((s) => s.id === studentId)?.fullName || activeStudent?.fullName || 'Student';
     triggerNotification({
       title: `Grade Update: ${updatedSubject.subjectName}`,
-      body: `${activeStudent.fullName} scored ${updatedSubject.total}% (${updatedSubject.eczGrade} - ${updatedSubject.division}). +${xpReward} XP awarded!`,
+      body: `${targetNameForNotif} scored ${updatedSubject.total}% (${updatedSubject.eczGrade} - ${updatedSubject.division}). +${xpReward} XP awarded!`,
       type: 'grade',
       linkAction: 'portal',
       priority: 'high',
@@ -338,9 +308,10 @@ export default function App() {
       })
     );
 
+    const targetNameForNotif = students.find((s) => s.id === studentId)?.fullName || activeStudent?.fullName || 'Student';
     triggerNotification({
       title: 'Attendance Register Updated',
-      body: `${activeStudent.fullName} marked as "${status.toUpperCase()}" for ${today}.`,
+      body: `${targetNameForNotif} marked as "${status.toUpperCase()}" for ${today}.`,
       type: 'attendance',
       linkAction: 'portal',
       priority: 'normal',
@@ -387,9 +358,10 @@ export default function App() {
       })
     );
 
+    const targetNameForNotif = students.find((s) => s.id === studentId)?.fullName || activeStudent?.fullName || 'Student';
     triggerNotification({
       title: 'Assignment Submitted & XP Claimed!',
-      body: `Well done, ${activeStudent.fullName}! You earned +${xpReward} XP points toward Level Up.`,
+      body: `Well done, ${targetNameForNotif}! You earned +${xpReward} XP points toward Level Up.`,
       type: 'gamification',
       linkAction: 'gamification',
       priority: 'normal',
@@ -428,6 +400,7 @@ export default function App() {
     accessory: string,
     tierName: string
   ) => {
+    if (!activeStudent) return;
     setStudents((prev) =>
       prev.map((s) => {
         if (s.id !== activeStudent.id) return s;
@@ -449,7 +422,7 @@ export default function App() {
     }
 
     triggerNotification({
-      title: 'AI Avatar Customized & Equipped!',
+      title: 'Avatar Customized & Equipped',
       body: `${activeStudent.fullName} equipped "${tierName}" with ${aura} halo and ${accessory}.`,
       type: 'gamification',
       linkAction: 'gamification',
@@ -509,17 +482,19 @@ export default function App() {
 
   // Join Club handler
   const handleJoinClub = (clubId: string, studentName: string) => {
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === activeStudent.id
-          ? { ...s, clubs: [...new Set([...s.clubs, clubId])] }
-          : s
-      )
-    );
+    if (activeStudent) {
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.id === activeStudent.id
+            ? { ...s, clubs: [...new Set([...s.clubs, clubId])] }
+            : s
+        )
+      );
+    }
 
     triggerNotification({
       title: 'Club Enrollment Confirmed',
-      body: `${studentName} was registered into the club and automatically added to the WhatsApp Group Chat.`,
+      body: `${studentName} was registered into the club.`,
       type: 'chat',
       linkAction: 'chat',
       priority: 'high',
@@ -547,13 +522,7 @@ export default function App() {
     if (usr.role === 'student') {
       const result = ensureStudentRecordForUser(students, usr);
       setStudents(result.students);
-      if (result.studentId) {
-        setActiveStudentId(result.studentId);
-      } else if (usr.studentLevel === 'junior') {
-        setActiveStudentId('std_junior_1');
-      } else {
-        setActiveStudentId('std_senior_1');
-      }
+      setActiveStudentId(result.studentId || '');
     } else {
       setStudents((prev) => syncAvatarToStudents(prev, usr));
     }
@@ -692,8 +661,8 @@ export default function App() {
               triggerNotification({
                 title: next ? 'Offline Mode Active' : 'Online Sync Restored',
                 body: next
-                  ? 'Simulating disconnected environment. Only cached resources are accessible.'
-                  : 'Reconnected to Mpatamatu cloud database server.',
+                  ? 'Offline cache mode enabled. Only cached resources are accessible.'
+                  : 'Reconnected to online mode.',
                 type: 'event',
                 linkAction: 'library',
                 priority: 'normal',
@@ -701,6 +670,10 @@ export default function App() {
             }}
             onUpdateUserAvatar={handleUpdateCurrentUserAvatar}
             onOpenCreateAccount={() => openAuthModal('register')}
+            onLogout={() => {
+              setCurrentUser(null);
+              setTabState({ activeTab: 'home', direction: 1 });
+            }}
           />
         );
       case 'contact':
@@ -739,7 +712,16 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`min-h-screen transition-colors ${isDarkMode ? 'dark bg-[#07110D] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+      <div className={`relative min-h-screen transition-colors app-ambient-canvas ${isDarkMode ? 'dark text-white' : 'text-slate-900'}`}>
+        {/* Luminous non-interactive sapphire-indigo light pools so frosted glass refracts unmistakably */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden -z-0" aria-hidden="true">
+          <div className="absolute -top-28 -left-24 w-96 h-96 sm:w-[34rem] sm:h-[34rem] rounded-full bg-sky-400/35 dark:bg-blue-600/35 blur-3xl" />
+          <div className="absolute top-1/4 -right-28 w-80 h-80 sm:w-[30rem] sm:h-[30rem] rounded-full bg-indigo-400/30 dark:bg-indigo-500/30 blur-3xl" />
+          <div className="absolute -bottom-28 left-1/4 w-96 h-96 sm:w-[34rem] sm:h-[34rem] rounded-full bg-violet-400/28 dark:bg-violet-600/28 blur-3xl" />
+          <div className="absolute bottom-16 right-1/4 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-cyan-300/30 dark:bg-cyan-500/22 blur-3xl" />
+        </div>
+
+        <div className="relative z-10">
         
         {/* Toast Notification Banner */}
         <NotificationToast
@@ -761,19 +743,8 @@ export default function App() {
           /* Standard Responsive Desktop Sidebar Workspace & Mobile Layout */
           <div className="flex flex-col min-h-screen">
             <Header
-              currentUser={currentUser}
-              customUsers={customUsers}
-              onSelectUser={handleSelectOrSignInUser}
-              onOpenAuthModal={() => openAuthModal('login')}
-              onOpenCreateAccount={() => openAuthModal('register')}
-              onOpenProfileSettings={() => handleTabChange('settings')}
-              onLogout={() => {
-                setCurrentUser(null);
-                setTabState({ activeTab: 'home', direction: 1 });
-              }}
               unreadNotifCount={unreadNotifsCount}
               onOpenNotifications={() => setIsNotifModalOpen(true)}
-              onSimulateNotification={handleSimulateNotification}
               isDarkMode={isDarkMode}
               onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
               deviceView={deviceView}
@@ -782,7 +753,7 @@ export default function App() {
               onToggleOfflineMode={() => setIsOfflineMode(!isOfflineMode)}
             />
 
-            <div className="flex-1 max-w-[1400px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col lg:flex-row gap-5 lg:gap-7 items-start">
+            <div className="flex-1 max-w-[1440px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col lg:flex-row gap-5 lg:gap-7 items-start">
               <Navigation
                 activeTab={activeTab}
                 onTabChange={handleTabChange}
@@ -797,16 +768,19 @@ export default function App() {
             </div>
 
             {/* Footer */}
-            <footer className="border-t border-slate-200 dark:border-emerald-900/60 bg-white dark:bg-[#07130E] py-5 px-4 text-center text-xs text-slate-600 dark:text-emerald-300/80">
-              <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+            <footer className="glass-bar border-t py-5 px-4 text-center text-xs text-slate-600 dark:text-white">
+              <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5">
                   <span className="font-bold text-slate-900 dark:text-white">
                     Mpatamatu Secondary School
                   </span>
                   <span>· Luanshya, Copperbelt Province, Zambia</span>
                 </div>
-                <div>
-                  ICT Helpdesk: <a href="mailto:rodneybwale@gmail.com" className="font-semibold text-emerald-800 dark:text-amber-300 hover:underline">rodneybwale@gmail.com</a> · <a href="tel:+260973485009" className="font-semibold text-emerald-800 dark:text-amber-300 hover:underline">+260973485009</a>
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+                  <span>ICT Helpdesk:</span>
+                  <a href="mailto:rodneybwale@gmail.com" className="font-semibold text-sky-700 dark:text-amber-300 hover:underline">rodneybwale@gmail.com</a>
+                  <span aria-hidden="true">·</span>
+                  <a href="tel:+260973485009" className="font-semibold text-sky-700 dark:text-amber-300 hover:underline tabular-nums">+260973485009</a>
                 </div>
               </div>
             </footer>
@@ -824,14 +798,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setDeviceView('ios')}
-                  className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'ios' ? 'bg-amber-400 text-emerald-950' : 'bg-white/20'}`}
+                  className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'ios' ? 'bg-amber-400 text-slate-950' : 'bg-white/20'}`}
                 >
                   iOS
                 </button>
                 <button
                   type="button"
                   onClick={() => setDeviceView('android')}
-                  className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'android' ? 'bg-amber-400 text-emerald-950' : 'bg-white/20'}`}
+                  className={`px-2 py-1 rounded-lg font-bold ${deviceView === 'android' ? 'bg-amber-400 text-slate-950' : 'bg-white/20'}`}
                 >
                   Android
                 </button>
@@ -846,14 +820,14 @@ export default function App() {
             </div>
 
             {/* Physical Device Shell */}
-            <div className={`relative w-full max-w-[420px] h-[860px] rounded-[50px] shadow-2xl border-[12px] overflow-hidden flex flex-col bg-white dark:bg-emerald-950 ${
+            <div className={`relative w-full max-w-[420px] h-[860px] rounded-[50px] shadow-2xl border-[12px] overflow-hidden flex flex-col bg-slate-100 dark:bg-slate-950 ${
               deviceView === 'ios'
                 ? 'border-slate-800 ring-4 ring-slate-700/50'
                 : 'border-neutral-900 ring-4 ring-neutral-800'
             }`}>
               
               {/* Status Bar & Camera Island / Punch Hole */}
-              <div className="h-8 bg-emerald-950 text-white flex items-center justify-between px-6 z-50 text-[11px] font-bold select-none">
+              <div className="h-8 bg-slate-950 text-white flex items-center justify-between px-6 z-50 text-[11px] font-bold select-none">
                 <span>09:41</span>
                 {deviceView === 'ios' ? (
                   <div className="w-24 h-4 rounded-full bg-black mx-auto ring-1 ring-white/10 flex items-center justify-center">
@@ -871,19 +845,8 @@ export default function App() {
               {/* Scrollable App View Inside Phone */}
               <div className="flex-1 overflow-y-auto flex flex-col">
                 <Header
-                  currentUser={currentUser}
-                  customUsers={customUsers}
-                  onSelectUser={handleSelectOrSignInUser}
-                  onOpenAuthModal={() => openAuthModal('login')}
-                  onOpenCreateAccount={() => openAuthModal('register')}
-                  onOpenProfileSettings={() => handleTabChange('settings')}
-                  onLogout={() => {
-                    setCurrentUser(null);
-                    setTabState({ activeTab: 'home', direction: 1 });
-                  }}
                   unreadNotifCount={unreadNotifsCount}
                   onOpenNotifications={() => setIsNotifModalOpen(true)}
-                  onSimulateNotification={handleSimulateNotification}
                   isDarkMode={isDarkMode}
                   onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
                   deviceView={deviceView}
@@ -907,7 +870,7 @@ export default function App() {
               </div>
 
               {/* Bottom Home Indicator Bar */}
-              <div className="h-5 bg-white dark:bg-emerald-950 flex items-center justify-center z-50">
+              <div className="h-5 bg-white dark:bg-slate-950 flex items-center justify-center z-50">
                 <div className={`h-1 rounded-full ${deviceView === 'ios' ? 'w-32 bg-slate-400 dark:bg-slate-600' : 'w-20 bg-neutral-400'}`} />
               </div>
 
@@ -915,7 +878,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Auth Modal (Login / Register / MFA) */}
+        {/* Auth Modal (Login / Register) */}
         <AuthModal
           isOpen={isAuthModalOpen}
           onClose={() => setIsAuthModalOpen(false)}
@@ -926,7 +889,7 @@ export default function App() {
             setTabState({ activeTab: 'home', direction: 1 });
             triggerNotification({
               title: `Welcome, ${user.name}!`,
-              body: `Successfully signed in as ${user.role.toUpperCase()} with your profile picture & MFA.`,
+              body: `Successfully signed in as ${user.role.toUpperCase()} with your profile picture.`,
               type: 'event',
               priority: 'normal',
             });
@@ -945,17 +908,19 @@ export default function App() {
           onItemClick={(link) => {
             if (link) handleTabChange(link as ActiveTab);
           }}
-          onSimulate={handleSimulateNotification}
         />
 
-        {/* AI Avatar Customization & Evolution Modal */}
-        <AvatarCustomizerModal
-          isOpen={isAvatarModalOpen}
-          onClose={() => setIsAvatarModalOpen(false)}
-          student={activeStudent}
-          onSaveAvatar={handleSaveCustomAvatar}
-        />
+        {/* Avatar Customization & Evolution Modal */}
+        {activeStudent && (
+          <AvatarCustomizerModal
+            isOpen={isAvatarModalOpen}
+            onClose={() => setIsAvatarModalOpen(false)}
+            student={activeStudent}
+            onSaveAvatar={handleSaveCustomAvatar}
+          />
+        )}
 
+        </div>
       </div>
     </MotionConfig>
   );

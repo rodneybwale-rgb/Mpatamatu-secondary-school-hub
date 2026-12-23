@@ -7,44 +7,6 @@ export const CHAT_QUICK_EMOJIS = ['👍', '✅', '📚', '🔬', '💻', '👏',
 
 export const CHAT_REACTION_EMOJIS = ['👍', '✅', '👏'] as const;
 
-export const SAMPLE_ACADEMIC_ATTACHMENTS: Array<{
-  id: string;
-  label: string;
-  attachment: NonNullable<ChatMessage['attachment']>;
-  defaultText: string;
-}> = [
-  {
-    id: 'att_physics',
-    label: 'Physics 5054 Formula Sheet (PDF)',
-    attachment: {
-      type: 'pdf',
-      name: 'Mpatamatu_Physics_5054_Formulas.pdf',
-      size: '1.8 MB',
-    },
-    defaultText: 'Shared the Physics 5054 revision formula sheet for reference.',
-  },
-  {
-    id: 'att_ecz_mock',
-    label: 'Term 3 JSLE & Grade 12 Timetable (PDF)',
-    attachment: {
-      type: 'pdf',
-      name: 'Term3_Examination_Timetable_2026.pdf',
-      size: '940 KB',
-    },
-    defaultText: 'Attached the updated Term 3 examination room & invigilation schedule.',
-  },
-  {
-    id: 'att_lab_photo',
-    label: 'JETS Solar Circuit Diagram (PNG)',
-    attachment: {
-      type: 'image',
-      name: 'JETS_Solar_Array_Diagram.png',
-      size: '1.1 MB',
-    },
-    defaultText: 'Uploaded the circuit wiring schematic for our lab session.',
-  },
-];
-
 const STAFF_PHOTO_MAP: Array<{ match: string; url: string }> = [
   {
     match: 'rodney bwale',
@@ -53,14 +15,6 @@ const STAFF_PHOTO_MAP: Array<{ match: string; url: string }> = [
   {
     match: 'kajimoto',
     url: '/assets/aistudio/1793265206273_1566b81b.jpg',
-  },
-  {
-    match: 'natasha musonda',
-    url: '/assets/images/avatar_senior_luminary_1792559260493.jpg',
-  },
-  {
-    match: 'chileshe mulenga',
-    url: '/assets/images/avatar_stem_explorer_1792559259012.jpg',
   },
 ];
 
@@ -73,12 +27,12 @@ export function buildChatChannelEmblemDataUrl(
   shortCode: string
 ): string {
   const palettes: Record<string, { bg: string; ring: string; fg: string }> = {
-    jets: { bg: '#065f46', ring: '#fbbf24', fg: '#ecfdf5' },
+    jets: { bg: '#1d4ed8', ring: '#fbbf24', fg: '#ecfdf5' },
     pta: { bg: '#1e3a8a', ring: '#93c5fd', fg: '#eff6ff' },
     sciences: { bg: '#0f766e', ring: '#fcd34d', fg: '#f0fdfa' },
     ict: { bg: '#1e293b', ring: '#34d399', fg: '#f8fafc' },
     debate: { bg: '#7c2d12', ring: '#fde68a', fg: '#fffbeb' },
-    staff: { bg: '#064e3b', ring: '#f59e0b', fg: '#fef3c7' },
+    staff: { bg: '#1e3a8a', ring: '#f59e0b', fg: '#fef3c7' },
   };
   const scheme = palettes[channelKey] || palettes.jets;
   const code = (shortCode || 'MS').slice(0, 3).toUpperCase();
@@ -273,7 +227,7 @@ export function createChatChannelRecord(params: {
     lastMessage: 'Channel created. Welcome to Mpatamatu Campus Chat!',
     lastMessageTime: 'Just now',
     unreadCount: 0,
-    membersCount: 14,
+    membersCount: 1,
     badge:
       params.type === 'club'
         ? 'Club Forum'

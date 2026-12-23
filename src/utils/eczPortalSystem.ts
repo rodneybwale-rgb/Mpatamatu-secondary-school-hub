@@ -70,7 +70,7 @@ export const ECZ_SUBJECT_CODES: Record<string, string> = {
 /**
  * Official ECZ Examination Center code for Mpatamatu Secondary School
  */
-export const OFFICIAL_MPATAMATU_CENTER_NUMBER = '0118';
+export const OFFICIAL_MPATAMATU_CENTER_NUMBER = '050525019';
 
 /**
  * Normalizes user input for ECZ examination numbers
@@ -96,20 +96,20 @@ export function validateCenterNumber(candidateExamNumber: string, centerNumber: 
     };
   }
 
-  // Accept formats like "0118", "118", "2026/0118", or center code embedded in candidate number
+  // Accept formats like "050525019", "2026/050525019", or center code embedded in candidate number
   const normInput = cleanCenter.replace(/\s+/g, '');
   const normOfficial = OFFICIAL_MPATAMATU_CENTER_NUMBER;
   const isMatch =
     normInput === normOfficial ||
     normInput.endsWith(normOfficial) ||
-    normInput.includes('0118') ||
-    (normInput.length >= 3 && candidateExamNumber.includes(normInput));
+    normInput.includes(normOfficial) ||
+    (normInput.length >= 5 && candidateExamNumber.includes(normInput));
 
   if (!isMatch) {
     return {
       valid: false,
       expectedCenter: OFFICIAL_MPATAMATU_CENTER_NUMBER,
-      error: `Security Verification Mismatch: Center Number "${cleanCenter}" does not match the registered candidate center (Official Center: 0118 - Mpatamatu Secondary School).`,
+      error: `Security Verification Mismatch: Center Number "${cleanCenter}" does not match the registered candidate center (Official Center: 050525019 - Mpatamatu Secondary School).`,
     };
   }
 
@@ -211,7 +211,15 @@ export function buildStatementOfResults(student: StudentRecord): EczStatementOfR
 
   let aggregateSummary: EczStatementOfResults['aggregateSummary'];
 
-  if (isSenior) {
+  if (student.grades.length === 0) {
+    aggregateSummary = {
+      pointsOrAverage: 0,
+      unitLabel: isSenior ? 'Aggregate Points (Best 6 Subjects)' : 'Overall Mean Percentage (%)',
+      qualification: 'NO RESULTS RECORDED YET',
+      divisionOrStatus: 'Pending Assessment',
+      remarks: 'No subject examination marks have been posted for this candidate yet.',
+    };
+  } else if (isSenior) {
     const bestSix = calculateBestSixPoints(student.grades);
     const points = bestSix.points;
     let qualification = 'FULL SCHOOL CERTIFICATE';
@@ -260,7 +268,7 @@ export function buildStatementOfResults(student: StudentRecord): EczStatementOfR
     issuedDate: '21-OCT-2026',
     candidateName: student.fullName.toUpperCase(),
     examNumber: student.eczExamNumber,
-    centreCode: '0118',
+    centreCode: OFFICIAL_MPATAMATU_CENTER_NUMBER,
     centreName: 'MPATAMATU SECONDARY SCHOOL, LUANSHYA (COPPERBELT)',
     level: student.level,
     levelTitle: isSenior ? 'GRADE 12 SCHOOL CERTIFICATE EXAMINATION' : 'GRADE 9 JUNIOR SECONDARY SCHOOL LEAVING EXAMINATION',
@@ -286,7 +294,7 @@ export async function generateStatementQrCode(verificationUrl: string): Promise<
     width: 260,
     margin: 1,
     color: {
-      dark: '#064e3b',
+      dark: '#1e3a8a',
       light: '#ffffff',
     },
     errorCorrectionLevel: 'H',

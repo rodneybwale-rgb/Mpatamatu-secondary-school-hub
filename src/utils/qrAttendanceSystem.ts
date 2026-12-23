@@ -53,7 +53,7 @@ export async function generateQrDataUrl(
     width: options?.width || 320,
     margin: options?.margin ?? 2,
     color: {
-      dark: options?.darkColor || '#064e3b', // Deep emerald
+      dark: options?.darkColor || '#1e3a8a', // Deep emerald
       light: options?.lightColor || '#ffffff',
     },
     errorCorrectionLevel: 'M' as const,

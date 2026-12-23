@@ -13,7 +13,7 @@ export const AVATAR_TIERS: AvatarTier[] = [
     tierName: 'Novice Scholar',
     imagePath: '/assets/images/avatar_novice_scholar_1792559259769.jpg',
     description: 'Eager secondary apprentice wearing the traditional Mpatamatu green & gold blazer.',
-    auraColor: 'from-emerald-500/30 to-teal-600/30 ring-emerald-500',
+    auraColor: 'from-sky-500/30 to-indigo-600/30 ring-sky-500',
     titleBadge: 'Apprentice',
   },
   {
@@ -37,7 +37,7 @@ export const AVATAR_TIERS: AvatarTier[] = [
     tierName: 'Master Academic Champion',
     imagePath: '/assets/images/avatar_master_achiever_1792559260844.jpg',
     description: 'Triumphant scholar with ceremonial excellence sash, golden trophy and ECZ distinction scroll.',
-    auraColor: 'from-amber-500/60 to-emerald-500/60 ring-amber-300',
+    auraColor: 'from-amber-500/60 to-sky-500/60 ring-amber-300',
     titleBadge: 'National Champion',
   },
   {

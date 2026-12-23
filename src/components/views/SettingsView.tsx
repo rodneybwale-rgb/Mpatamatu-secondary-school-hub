@@ -12,7 +12,8 @@ import {
   Upload,
   RotateCcw,
   UserPlus,
-  AlertCircle
+  AlertCircle,
+  LogOut
 } from 'lucide-react';
 import { User } from '../../types';
 import {
@@ -31,6 +32,7 @@ interface SettingsViewProps {
   onToggleOfflineMode: () => void;
   onUpdateUserAvatar?: (newAvatarUrl: string) => void;
   onOpenCreateAccount?: () => void;
+  onLogout?: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -43,6 +45,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onToggleOfflineMode,
   onUpdateUserAvatar,
   onOpenCreateAccount,
+  onLogout,
 }) => {
   // Push Notification Customization Toggles
   const [notifyGrades, setNotifyGrades] = useState(true);
@@ -108,16 +111,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="space-y-6 sm:space-y-8 max-w-4xl mx-auto">
       
       {/* Banner */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#0B1A14] border border-slate-200/90 dark:border-emerald-900/70 shadow-xs flex items-center justify-between">
-        <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-xl bg-emerald-900 text-amber-300">
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="p-3 rounded-2xl bg-slate-900 text-amber-300 shrink-0 shadow-sm">
             <Settings className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
               System Settings &amp; Preferences
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-white">
               Manage your profile picture, push notifications, dark mode, offline cache, and mobile preview
             </p>
           </div>
@@ -125,16 +128,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Account Profile & Profile Picture (PFP) Section */}
-      <div className="bg-white dark:bg-emerald-950 rounded-2xl border border-emerald-200 dark:border-emerald-800 p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800">
+      <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-300/60 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50">
+            <Camera className="w-5 h-5 text-sky-700 dark:text-sky-300" />
+            <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
               My Account Profile &amp; Profile Picture (PFP)
             </h3>
           </div>
           {pfpUpdatedNotice && (
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+            <span className="text-xs font-bold text-sky-700 dark:text-sky-300 inline-flex items-center gap-1">
               <CheckCircle2 className="w-4 h-4" />
               <span>Profile picture updated</span>
             </span>
@@ -147,13 +150,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <img
                 src={currentUser.avatar}
                 alt={`${currentUser.name} profile picture`}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-2 ring-emerald-500/60 bg-emerald-50 dark:bg-emerald-900 flex-shrink-0"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-2 ring-sky-500/40 bg-white/50 dark:bg-white/10 backdrop-blur-md flex-shrink-0"
               />
               <div>
-                <h4 className="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-50">
+                <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                   {currentUser.name}
                 </h4>
-                <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                <p className="text-xs text-slate-700 dark:text-white">
                   {currentUser.email}
                 </p>
                 <span className="mt-1 inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">
@@ -178,7 +181,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isReadingPfp}
-                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                className="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
               >
                 <Upload className="w-4 h-4" />
                 <span>
@@ -194,21 +197,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={handleResetToInitials}
-                  className="px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/40 text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-xl border border-slate-300/80 dark:border-white/15 text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset to Initials</span>
                 </button>
               )}
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="px-3 py-2 rounded-xl border border-rose-300/80 dark:border-rose-400/50 bg-rose-50/75 dark:bg-rose-500/20 hover:bg-rose-100/90 dark:hover:bg-rose-500/30 text-rose-700 dark:text-rose-100 text-xs font-semibold inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Log Out</span>
+                </button>
+              )}
             </div>
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+          <div className="glass-panel-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl">
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 Not Signed In
               </h4>
-              <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
+              <p className="text-xs text-slate-700 dark:text-white">
                 Create an account and add your profile picture so it displays across the portal.
               </p>
             </div>
@@ -216,7 +229,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenCreateAccount}
-                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Create Account &amp; Add PFP</span>
@@ -234,27 +247,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Push Notification Customization Section */}
-      <div className="bg-white dark:bg-emerald-950 rounded-2xl border border-emerald-200 dark:border-emerald-800 p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800">
+      <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-300/60 dark:border-white/10">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5 text-amber-500" />
-            <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50">
+            <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
               Push Notification Preferences
             </h3>
           </div>
-          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="text-xs font-bold text-sky-700 dark:text-sky-300">
             Real-time Enabled
           </span>
         </div>
 
-        <div className="divide-y divide-emerald-100 dark:divide-emerald-800/60">
+        <div className="divide-y divide-slate-300/50 dark:divide-white/10">
           
           <div className="py-3 flex items-center justify-between">
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 Grade &amp; Continuous Assessment Alerts
               </h4>
-              <p className="text-xs text-emerald-800/70 dark:text-emerald-300/70">
+              <p className="text-xs text-slate-700 dark:text-white">
                 Instant alert whenever teachers publish a new CA mark or term examination score.
               </p>
             </div>
@@ -262,16 +275,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="checkbox"
               checked={notifyGrades}
               onChange={(e) => setNotifyGrades(e.target.checked)}
-              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
+              className="w-5 h-5 rounded accent-sky-600 text-sky-700 focus:ring-sky-500 shrink-0 ml-3"
             />
           </div>
 
           <div className="py-3 flex items-center justify-between">
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 Morning Attendance &amp; Check-In Alerts
               </h4>
-              <p className="text-xs text-emerald-800/70 dark:text-emerald-300/70">
+              <p className="text-xs text-slate-700 dark:text-white">
                 Notify parent and student immediately when morning roll call is registered (Present / Late).
               </p>
             </div>
@@ -279,16 +292,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="checkbox"
               checked={notifyAttendance}
               onChange={(e) => setNotifyAttendance(e.target.checked)}
-              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
+              className="w-5 h-5 rounded accent-sky-600 text-sky-700 focus:ring-sky-500 shrink-0 ml-3"
             />
           </div>
 
           <div className="py-3 flex items-center justify-between">
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 ECZ Examinations &amp; School Event Reminders
               </h4>
-              <p className="text-xs text-emerald-800/70 dark:text-emerald-300/70">
+              <p className="text-xs text-slate-700 dark:text-white">
                 Timetable releases, mock exam announcements, and sports gala notifications.
               </p>
             </div>
@@ -296,16 +309,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="checkbox"
               checked={notifyEvents}
               onChange={(e) => setNotifyEvents(e.target.checked)}
-              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
+              className="w-5 h-5 rounded accent-sky-600 text-sky-700 focus:ring-sky-500 shrink-0 ml-3"
             />
           </div>
 
           <div className="py-3 flex items-center justify-between">
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 Mpatamatu Campus Chat Messages
               </h4>
-              <p className="text-xs text-emerald-800/70 dark:text-emerald-300/70">
+              <p className="text-xs text-slate-700 dark:text-white">
                 Push alerts when new assignments or announcements are shared in Club or PTA channels.
               </p>
             </div>
@@ -313,16 +326,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="checkbox"
               checked={notifyChat}
               onChange={(e) => setNotifyChat(e.target.checked)}
-              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
+              className="w-5 h-5 rounded accent-sky-600 text-sky-700 focus:ring-sky-500 shrink-0 ml-3"
             />
           </div>
 
           <div className="py-3 flex items-center justify-between">
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 Notification Sound Chime &amp; Vibration
               </h4>
-              <p className="text-xs text-emerald-800/70 dark:text-emerald-300/70">
+              <p className="text-xs text-slate-700 dark:text-white">
                 Play pleasant Web Audio chime sound when an alert arrives.
               </p>
             </div>
@@ -330,7 +343,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="checkbox"
               checked={notifySound}
               onChange={(e) => setNotifySound(e.target.checked)}
-              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
+              className="w-5 h-5 rounded accent-sky-600 text-sky-700 focus:ring-sky-500 shrink-0 ml-3"
             />
           </div>
 
@@ -338,28 +351,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Display & Device Frame Preview */}
-      <div className="bg-white dark:bg-emerald-950 rounded-2xl border border-emerald-200 dark:border-emerald-800 p-5 sm:p-6 shadow-sm space-y-4">
-        <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50 flex items-center gap-2">
-          <Smartphone className="w-5 h-5 text-blue-600" />
-          <span>Device Simulation &amp; Appearance</span>
+      <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+          <Smartphone className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          <span>Display Preview &amp; Appearance</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           
           {/* Dark Mode Card */}
-          <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-900/20 flex items-center justify-between">
+          <div className="glass-panel-subtle p-4 rounded-xl flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 Dark Mode Theme
               </div>
-              <div className="text-xs text-emerald-700/80 dark:text-emerald-400">
+              <div className="text-xs text-slate-700 dark:text-sky-300">
                 {isDarkMode ? 'Dark theme active' : 'Light theme active'}
               </div>
             </div>
             <button
               type="button"
               onClick={onToggleDarkMode}
-              className="px-3.5 py-1.5 rounded-xl font-bold text-xs bg-emerald-700 hover:bg-emerald-800 text-white flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-xl font-bold text-xs bg-sky-700 hover:bg-sky-800 text-white flex items-center gap-1.5 shrink-0"
             >
               {isDarkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
               <span>Toggle Theme</span>
@@ -367,22 +380,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Device Frame View */}
-          <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-900/20 flex items-center justify-between">
+          <div className="glass-panel-subtle p-4 rounded-xl flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
-                App Shell Simulation
+              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                Layout Preview Mode
               </div>
-              <div className="text-xs text-emerald-700/80 dark:text-emerald-400 uppercase font-bold text-[10px]">
+              <div className="text-xs text-slate-700 dark:text-sky-300 uppercase font-bold text-[10px]">
                 Current: {deviceView}
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => onChangeDeviceView('responsive')}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg ${
-                  deviceView === 'responsive' ? 'bg-emerald-700 text-white' : 'bg-emerald-200 text-emerald-900'
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors ${
+                  deviceView === 'responsive'
+                    ? 'bg-sky-700 text-white shadow-sm'
+                    : 'glass-control text-slate-900 dark:text-white'
                 }`}
               >
                 Web
@@ -390,8 +405,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeDeviceView('ios')}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg ${
-                  deviceView === 'ios' ? 'bg-emerald-700 text-white' : 'bg-emerald-200 text-emerald-900'
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors ${
+                  deviceView === 'ios'
+                    ? 'bg-sky-700 text-white shadow-sm'
+                    : 'glass-control text-slate-900 dark:text-white'
                 }`}
               >
                 iOS
@@ -399,8 +416,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeDeviceView('android')}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg ${
-                  deviceView === 'android' ? 'bg-emerald-700 text-white' : 'bg-emerald-200 text-emerald-900'
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors ${
+                  deviceView === 'android'
+                    ? 'bg-sky-700 text-white shadow-sm'
+                    : 'glass-control text-slate-900 dark:text-white'
                 }`}
               >
                 Android
@@ -412,38 +431,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Offline Storage & Security */}
-      <div className="bg-white dark:bg-emerald-950 rounded-2xl border border-emerald-200 dark:border-emerald-800 p-5 sm:p-6 shadow-sm space-y-4">
-        <h3 className="font-extrabold text-sm sm:text-base text-emerald-950 dark:text-emerald-50 flex items-center gap-2">
-          <HardDrive className="w-5 h-5 text-teal-600" />
+      <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+          <HardDrive className="w-5 h-5 text-sky-600 dark:text-sky-300" />
           <span>Offline Cache Storage &amp; Security</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-900/20">
-            <span className="text-xs font-bold text-emerald-950 dark:text-emerald-100 block">
-              Multi-Factor Authentication (MFA)
+          <div className="glass-panel-subtle p-4 rounded-xl">
+            <span className="text-xs font-bold text-slate-900 dark:text-white block">
+              Account Sign-In Security
             </span>
-            <p className="text-xs text-emerald-700/80 dark:text-emerald-400 mt-1">
-              Status: <span className="text-emerald-600 font-bold">Enabled &bull; SMS 2FA Active</span>
+            <p className="text-xs text-slate-700 dark:text-sky-300 mt-1">
+              Status: <span className="text-sky-700 dark:text-white font-bold">Standard Portal Sign-In</span>
             </p>
-            <div className="mt-2 text-[11px] text-emerald-800/80 dark:text-emerald-300/80 font-mono">
-              Phone: {currentUser?.phone || '+260973485009'}
+            <div className="mt-2 text-[11px] text-slate-700 dark:text-white font-mono break-all">
+              Phone: {currentUser?.phone || 'Not set'}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-900/20 flex flex-col justify-between">
+          <div className="glass-panel-subtle p-4 rounded-xl flex flex-col justify-between">
             <div>
-              <span className="text-xs font-bold text-emerald-950 dark:text-emerald-100 block">
+              <span className="text-xs font-bold text-slate-900 dark:text-white block">
                 Offline Course Materials Cache
               </span>
-              <p className="text-xs text-emerald-700/80 dark:text-emerald-400 mt-1">
-                Allocated: <span className="font-bold">24.5 MB</span> (ECZ Papers &amp; Notes cached)
+              <p className="text-xs text-slate-700 dark:text-sky-300 mt-1">
+                Offline browser cache for downloaded study resources.
               </p>
             </div>
 
             <div className="mt-3 flex items-center justify-between">
               {cacheCleared ? (
-                <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                <span className="text-xs font-bold text-sky-700 flex items-center gap-1">
                   <CheckCircle2 className="w-4 h-4" /> Cache Purged!
                 </span>
               ) : (
